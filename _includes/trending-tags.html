@@ -42,7 +42,8 @@
         {% assign tag_name = entry_parts | first %}
         {% assign tag_size = entry_parts | last | plus: 0 %}
         {% assign url = tag_name | slugify | url_encode | prepend: '/tags/' | append: '/' %}
-        <a class="post-tag btn btn-outline-primary" href="{{ url | relative_url }}" style="font-size: calc(0.85rem + 0.4rem * log(var(--tag-count, 1) + 1)); --tag-count: {{ tag_size }};">{{ tag_name }}</a>
+        {% capture post_count %}{{ tag_size }} {% if tag_size == 1 %}post{% else %}posts{% endif %}{% endcapture %}
+        <a class="post-tag btn btn-outline-primary" href="{{ url | relative_url }}" title="{{ post_count }}" aria-label="{{ tag_name | escape }} ({{ post_count }})" style="font-size: calc(0.85rem + 0.4rem * log(var(--tag-count, 1) + 1)); --tag-count: {{ tag_size }};">{{ tag_name }}</a>
       {% endfor %}
     </div>
   </section>

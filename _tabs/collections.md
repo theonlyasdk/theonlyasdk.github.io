@@ -611,7 +611,6 @@ order: 5
   /* Push-down press state: physically depresses into the surface */
   .mc-card.is-linked:active {
     transform: translateY(4px);
-    border-bottom-width: 1px;
     box-shadow:
       0 0 0 var(--mc-extrusion-slab),
       0 1px 3px rgba(0, 0, 0, 0.2);
@@ -620,7 +619,6 @@ order: 5
   }
   :root[data-bs-theme="light"] .mc-card.is-linked:active {
     transform: translateY(3px);
-    border-bottom-width: 1px;
     box-shadow:
       0 0 0 var(--mc-extrusion-slab),
       0 1px 2px rgba(31, 35, 40, 0.12);
@@ -640,27 +638,36 @@ order: 5
 
   /* Featured Collection Spotlight */
   .collections-featured {
+    --featured-extrusion: color-mix(in srgb, var(--card-bg) 68%, black);
     margin: 2.25rem auto 0.25rem auto;
     max-width: 100%;
   }
-  .featured-heading {
+  :root[data-bs-theme="light"] .collections-featured {
+    --featured-extrusion: color-mix(in srgb, var(--card-bg) 80%, #9ba8b6);
+  }
+  .collections-featured .featured-heading {
     display: flex;
     align-items: center;
     gap: 0.7rem;
     margin: 0 0 0.85rem 0;
-    font-size: 0.78rem;
+    font-size: 0.95rem;
     font-weight: 700;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--text-muted-color);
+    letter-spacing: 0.02em;
+    color: var(--heading-color);
   }
   .featured-heading::before {
     content: '';
     flex: 0 0 auto;
-    width: 1.75rem;
-    height: 2px;
-    border-radius: 2px;
+    width: 0.9rem;
+    height: 0.9rem;
+    clip-path: polygon(50% 0, 66% 34%, 100% 50%, 66% 66%, 50% 100%, 34% 66%, 0 50%, 34% 34%);
     background: var(--link-color);
+  }
+  .featured-heading::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(to right, var(--main-border-color), transparent);
   }
   .featured-grid {
     display: grid;
@@ -669,23 +676,56 @@ order: 5
     align-items: stretch;
   }
   .featured-hero {
+    --featured-accent: var(--link-color);
     position: relative;
+    isolation: isolate;
+    overflow: hidden;
     display: flex;
     align-items: flex-start;
     gap: 1rem;
     padding: 1.35rem 1.4rem;
     border-radius: 1rem;
     border: 1px solid var(--main-border-color) !important;
-    background:
-      radial-gradient(120% 150% at 0% 0%, color-mix(in srgb, var(--link-color) 14%, transparent), transparent 62%),
-      var(--card-bg);
+    background: var(--card-bg);
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
     color: inherit !important;
     text-decoration: none !important;
     transition:
       transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+      border-radius 0.18s ease,
       border-color 0.18s ease,
       box-shadow 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .featured-hero::before,
+  .featured-mini::before {
+    content: '';
+    position: absolute;
+    inset: -25%;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(circle clamp(5rem, 24vw, 12rem) at 34% 44%, color-mix(in srgb, var(--featured-accent) 24%, transparent), transparent),
+      radial-gradient(circle clamp(4rem, 18vw, 9rem) at 52% 60%, color-mix(in srgb, var(--featured-accent) 19%, transparent), transparent),
+      radial-gradient(circle clamp(3rem, 13vw, 7rem) at 64% 38%, color-mix(in srgb, var(--featured-accent) 15%, transparent), transparent);
+  }
+  .featured-hero::before {
+    animation: featured-gradient 6s ease-in-out 2 alternate;
+  }
+  @keyframes featured-gradient {
+    to { transform: translate(9%, -6%); }
+  }
+  @keyframes featured-fade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  .featured-hero {
+    animation: featured-fade 420ms ease-out backwards;
+  }
+  .featured-mini {
+    animation: featured-fade 350ms ease-out 100ms backwards;
+  }
+  .featured-mini + .featured-mini {
+    animation-delay: 175ms;
   }
   .featured-hero-icon {
     flex: 0 0 auto;
@@ -696,9 +736,16 @@ order: 5
     font-size: 1.6rem;
     line-height: 1;
     border-radius: 0.9rem;
-    background: color-mix(in srgb, var(--link-color) 14%, transparent);
-    border: 1px solid color-mix(in srgb, var(--link-color) 24%, transparent);
-    transition: background-color 0.18s ease, border-color 0.18s ease;
+  }
+  .featured-hero-icon,
+  .featured-mini-icon {
+    padding: 0.375rem;
+  }
+  .featured-hero-icon svg,
+  .featured-mini-icon svg {
+    display: block;
+    width: 100%;
+    height: auto;
   }
   .featured-hero-body {
     flex: 1 1 auto;
@@ -735,10 +782,10 @@ order: 5
     font-weight: 600;
     color: var(--link-color);
   }
-  .featured-hero-cta i {
-    font-size: 0.8rem;
-    color: var(--link-color);
-    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  .featured-hero-cta svg {
+    display: block;
+    flex: none;
+    transition: translate 0.18s cubic-bezier(0.22, 1, 0.36, 1);
   }
   .featured-side {
     display: grid;
@@ -747,6 +794,9 @@ order: 5
     gap: 0.75rem;
   }
   .featured-mini {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
     display: flex;
     align-items: center;
     gap: 0.8rem;
@@ -759,8 +809,21 @@ order: 5
     text-decoration: none !important;
     transition:
       transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+      border-radius 0.18s ease,
       border-color 0.18s ease,
       box-shadow 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .featured-mini--self-hosted {
+    --featured-accent: #e9a252;
+  }
+  .featured-mini--privacy {
+    --featured-accent: #48b9a6;
+  }
+  .featured-mini::before {
+    opacity: 0;
+  }
+  .featured-mini:focus-visible::before {
+    opacity: 1;
   }
   .featured-mini-icon {
     flex: 0 0 auto;
@@ -771,8 +834,6 @@ order: 5
     font-size: 1.15rem;
     line-height: 1;
     border-radius: 0.7rem;
-    background: color-mix(in srgb, var(--text-muted-color) 14%, transparent);
-    transition: background-color 0.18s ease;
   }
   .featured-mini-body {
     flex: 1 1 auto;
@@ -799,30 +860,24 @@ order: 5
     outline-offset: 3px;
   }
   @media (hover: hover) {
+    .featured-mini:hover::before {
+      opacity: 1;
+    }
     .featured-hero:hover,
     .featured-mini:hover {
       transform: translateY(-2px);
-      border-color: color-mix(in srgb, var(--link-color) 45%, var(--main-border-color)) !important;
-      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.1);
+      border-radius: 999px;
+      border-color: color-mix(in srgb, var(--featured-accent) 40%, var(--main-border-color)) !important;
+      box-shadow: 0 5px 0 var(--featured-extrusion), 0 9px 16px rgba(0, 0, 0, 0.16);
     }
-    :root[data-bs-theme="light"] .featured-hero:hover,
-    :root[data-bs-theme="light"] .featured-mini:hover {
-      box-shadow: 0 6px 14px rgba(31, 35, 40, 0.1);
-    }
-    .featured-hero:hover .featured-hero-icon {
-      background: color-mix(in srgb, var(--link-color) 22%, transparent);
-      border-color: color-mix(in srgb, var(--link-color) 38%, transparent);
-    }
-    .featured-hero:hover .featured-hero-cta i {
-      transform: translateX(3px);
-    }
-    .featured-mini:hover .featured-mini-icon {
-      background: color-mix(in srgb, var(--link-color) 20%, transparent);
+    .featured-hero:hover .featured-hero-cta svg {
+      translate: 3px;
     }
   }
   .featured-hero:active,
   .featured-mini:active {
-    transform: translateY(1px);
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 var(--featured-extrusion), 0 2px 4px rgba(0, 0, 0, 0.12);
     transition-duration: 0.05s;
   }
   @media (max-width: 849px) {
@@ -848,10 +903,16 @@ order: 5
   @media (prefers-reduced-motion: reduce) {
     .featured-hero,
     .featured-mini,
-    .featured-hero-cta i,
-    .featured-hero-icon,
-    .featured-mini-icon {
+    .featured-hero-cta svg {
       transition: none !important;
+    }
+    .featured-hero,
+    .featured-mini,
+    .featured-hero::before {
+      animation: none !important;
+    }
+    .featured-hero:hover .featured-hero-cta svg {
+      translate: none;
     }
     .featured-hero:hover,
     .featured-mini:hover,
@@ -894,26 +955,56 @@ order: 5
 
 <section class="collections-featured" aria-labelledby="featured-heading">
   <h2 class="featured-heading" id="featured-heading">Featured collection</h2>
+  {% comment %} Twemoji graphics via Iconify, © Twitter, Inc. and contributors, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). {% endcomment %}
   <div class="featured-grid">
     <a class="featured-hero" href="/collections/page-designs/">
-      <span class="featured-hero-icon" aria-hidden="true">🖨</span>
+      <span class="featured-hero-icon" aria-hidden="true">
+        <svg viewBox="0 0 36 36">
+          <path fill="#67757f" d="M30 12H6V5c0-1.105.826-2 1.846-2h20.309C29.173 3 30 3.895 30 5zm0 19a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-3h24z"/>
+          <path fill="#e1e8ed" d="M27 12H9V2a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+          <path fill="#5dadec" d="M34 25c0 1-1 3-3 3H5c-2 0-3-2-3-3v-9a4 4 0 0 1 4-4h24a4 4 0 0 1 4 4z"/>
+          <path fill="#292f33" d="M30 25c0-1.104-.978-2-2.182-2H8.182C6.977 23 6 23.896 6 25v4h24z"/>
+          <path fill="#4289c1" d="M30 15a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-4h24z"/>
+          <path fill="#e1e8ed" d="M27 34a2 2 0 0 1-2 2H11a2 2 0 0 1-2-2v-8h18z"/>
+          <path fill="#9aaab4" d="M25 29a1 1 0 0 1-1 1H12a1 1 0 1 1 0-2h12a1 1 0 0 1 1 1"/>
+          <circle cx="30.5" cy="19.5" r="1.5" fill="#f5f8fa"/>
+          <path fill="#9aaab4" d="M25 32a1 1 0 0 1-1 1H12a1 1 0 1 1 0-2h12a1 1 0 0 1 1 1M9 25h18v2H9z"/>
+        </svg>
+      </span>
       <span class="featured-hero-body">
         <span class="featured-hero-title" role="heading" aria-level="3">Printable Page Templates</span>
         <span class="featured-hero-desc">Solid fills, borders, assignment sheets, brainstorm and goal planners, habit trackers, password logs, graph paper, and PAL test charts — all A4 and print-ready.</span>
         <span class="featured-hero-meta">23 templates · 6 categories · A4 PDF</span>
-        <span class="featured-hero-cta">Browse printables <i class="fa-solid fa-angle-right" aria-hidden="true"></i></span>
+        <span class="featured-hero-cta">Browse printables <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="m4 2 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
       </span>
     </a>
     <div class="featured-side">
-      <a class="featured-mini" href="https://github.com/awesome-selfhosted/awesome-selfhosted" target="_blank" rel="noopener">
-        <span class="featured-mini-icon" aria-hidden="true">🏠</span>
+      <a class="featured-mini featured-mini--self-hosted" href="https://github.com/awesome-selfhosted/awesome-selfhosted" target="_blank" rel="noopener">
+        <span class="featured-mini-icon" aria-hidden="true">
+          <svg viewBox="0 0 36 36">
+            <path fill="#a0041e" d="M9.344 14.702h-2a.5.5 0 0 1-.5-.5v-7a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 .5.5v7a.5.5 0 0 1-.5.5"/>
+            <path fill="#ffe8b6" d="M5 16L18 3l13 13v17H5z"/>
+            <path fill="#ffcc4d" d="M18 16h1v16h-1z"/>
+            <path fill="#66757f" d="M31 17a1 1 0 0 1-.707-.293L18 4.414L5.707 16.707a.999.999 0 1 1-1.414-1.414l13-13a1 1 0 0 1 1.414 0l13 13A.999.999 0 0 1 31 17"/>
+            <path fill="#66757f" d="M18 17a.999.999 0 0 1-.707-1.707l6.5-6.5a.999.999 0 1 1 1.414 1.414l-6.5 6.5A1 1 0 0 1 18 17"/>
+            <path fill="#c1694f" d="M10 26h4v6h-4z"/>
+            <path fill="#55acee" d="M10 17h4v4h-4zm12.5 0h4v4h-4zm0 9h4v4h-4z"/>
+            <path fill="#5c913b" d="M33.5 33.5A1.5 1.5 0 0 1 32 35H4a1.5 1.5 0 0 1 0-3h28a1.5 1.5 0 0 1 1.5 1.5"/>
+          </svg>
+        </span>
         <span class="featured-mini-body">
           <span class="featured-mini-title">Awesome Self-Hosted</span>
           <span class="featured-mini-desc">Free software for your own home server.</span>
         </span>
       </a>
-      <a class="featured-mini" href="https://www.privacyguides.org/" target="_blank" rel="noopener">
-        <span class="featured-mini-icon" aria-hidden="true">🛡️</span>
+      <a class="featured-mini featured-mini--privacy" href="https://www.privacyguides.org/" target="_blank" rel="noopener">
+        <span class="featured-mini-icon" aria-hidden="true">
+          <svg viewBox="0 0 36 36">
+            <path fill="#ccd6dd" d="M33 3c-7-3-15-3-15-3S10 0 3 3C0 18 3 31 18 36c15-5 18-18 15-33"/>
+            <path fill="#55acee" d="M18 33.884C6.412 29.729 1.961 19.831 4.76 4.444C11.063 2.029 17.928 2 18 2c.071 0 6.958.04 13.24 2.444c2.799 15.387-1.652 25.285-13.24 29.44"/>
+            <path fill="#269" d="M31.24 4.444C24.958 2.04 18.071 2 18 2v31.884c11.588-4.155 16.039-14.053 13.24-29.44"/>
+          </svg>
+        </span>
         <span class="featured-mini-body">
           <span class="featured-mini-title">Privacy Guides</span>
           <span class="featured-mini-desc">Safer browsers, apps, and operating systems.</span>

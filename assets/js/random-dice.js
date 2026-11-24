@@ -22,6 +22,7 @@
   var targets = FALLBACK_TARGETS.slice();
   var isLoaded = false;
   var isRolling = false;
+  var pendingDestination = null;
   var audioCtx = null;
 
   /* Lazy-fetch full targets list from generated curious.json */
@@ -198,18 +199,10 @@
     var chosen = candidates[Math.floor(Math.random() * candidates.length)];
     var finalFace = Math.floor(Math.random() * 6) + 1;
 
-    /* Open a blank tab from the user gesture, then navigate after the roll is revealed. */
-    var destinationWindow = window.open(chosen.url, '_blank');
-    if (destinationWindow) {
-      destinationWindow.opener = null;
-      destinationWindow.location.href = 'about:blank';
-      setTimeout(function () {
-        destinationWindow.location.href = chosen.url;
-      }, 1450);
-    }
-
     /* Start rolling animation */
+    btn.classList.remove('is-morphed');
     btn.classList.add('is-rolling');
+    btn.setAttribute('aria-disabled', 'true');
     playAudioEffects();
 
     /* Rapid pip scrambling during tumble */
@@ -228,7 +221,6 @@
         msgTitle.textContent = chosen.title;
       }
       btn.classList.add('is-morphed');
-      isRolling = false;
 
       if (topbar) {
         topbar.classList.add('dice-morph-active');
@@ -237,6 +229,20 @@
       /* Trigger colorful 3D confetti burst */
       spawnConfetti();
     }, 400);
+
+    setTimeout(function () {
+      isRolling = false;
+      btn.removeAttribute('aria-disabled');
+      var destinationWindow = window.open('about:blank', '_blank');
+      if (destinationWindow) {
+        destinationWindow.opener = null;
+        destinationWindow.location.replace(chosen.url);
+      } else {
+        pendingDestination = chosen;
+        btn.setAttribute('aria-label', 'Open ' + chosen.title + ' in a new tab');
+        if (msgTitle) msgTitle.textContent = 'Open ' + chosen.title;
+      }
+    }, 1000);
   }
 
   /* Initialize DOM bindings */
@@ -251,20 +257,27 @@
     /* Click triggers the roll/morph experience without interrupting the current page */
     btn.addEventListener('click', function (e) {
       e.preventDefault();
+      if (pendingDestination) {
+        window.open(pendingDestination.url, '_blank', 'noopener');
+        var msgTitle = document.getElementById('dice-msg-title');
+        if (msgTitle) msgTitle.textContent = pendingDestination.title;
+        pendingDestination = null;
+        btn.setAttribute('aria-label', "I'm feeling curious (Random post or toy)");
+        return;
+      }
       fetchTargets();
       rollDice();
     });
 
     /* Global keyboard shortcut: pressing R or r triggers roll */
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'r' || e.key === 'R') {
+      if (!e.repeat && (e.key === 'r' || e.key === 'R')) {
         var activeTag = document.activeElement ? document.activeElement.tagName.toLowerCase() : '';
         if (activeTag === 'input' || activeTag === 'textarea' || (document.activeElement && document.activeElement.isContentEditable)) {
           return;
         }
         if (!e.ctrlKey && !e.metaKey && !e.altKey) {
-          fetchTargets();
-          rollDice();
+          btn.click();
         }
       }
     });

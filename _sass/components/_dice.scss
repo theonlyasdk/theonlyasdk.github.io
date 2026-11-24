@@ -79,6 +79,15 @@
     outline: none;
   }
 
+  &:focus-visible {
+    outline: 2px solid var(--link-color);
+    outline-offset: 3px;
+  }
+
+  &[aria-disabled='true'] {
+    cursor: progress;
+  }
+
   &:hover {
     color: var(--link-color);
 
@@ -105,8 +114,6 @@
   }
 
   &.is-rolling {
-    pointer-events: none;
-
     .dice-box {
       animation: dice-tumble 0.44s cubic-bezier(0.2, 0.8, 0.25, 1) forwards;
     }
@@ -123,19 +130,10 @@
   &.is-morphed {
     .dice-morph-pill {
       max-width: 320px;
-      background: var(--card-bg-translucent, var(--card-bg));
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border-color: var(--btn-border-color);
-      box-shadow: var(--card-shadow), 0 4px 16px rgba(0, 0, 0, 0.14);
       padding: 0 0.85rem 0 0.5rem;
 
       @include bp.lt(bp.get(lg)) {
         max-width: calc(100vw - 110px);
-      }
-
-      &:hover {
-        border-color: var(--link-color);
       }
     }
 
@@ -168,16 +166,19 @@
   max-width: 34px;
   border-radius: 9999px;
   padding: 0 5px;
-  background: transparent;
-  border: 1px solid transparent;
+  background: var(--card-bg);
+  border: 1px solid var(--btn-border-color);
+  box-shadow: 0 2px 0 var(--dice-extrusion-bg);
   overflow: hidden;
   box-sizing: border-box;
   text-decoration: none !important;
   transition: max-width 0.4s cubic-bezier(0.34, 1.56, 0.64, 1),
-              background 0.25s ease,
               border-color 0.25s ease,
-              box-shadow 0.25s ease,
               padding 0.32s ease;
+}
+
+#random-dice-btn:hover .dice-morph-pill {
+  border-color: var(--link-color);
 }
 
 /* Hide dice button when mobile search is open */

@@ -81,7 +81,7 @@ search,
 
   a {
     font-size: 1.4rem;
-    line-height: 1.5rem;
+    line-height: inherit;
 
     &:hover {
       @extend %link-hover;
@@ -117,7 +117,29 @@ search,
     }
 
     h2 {
-      line-height: 2.5rem;
+      font-size: 1.4rem;
+      line-height: 1.25;
+    }
+
+    .post-meta {
+      flex-wrap: wrap;
+      column-gap: 0.65rem;
+
+      > div:has(.fa-folder) {
+        margin-inline-end: 0 !important;
+        max-width: 100%;
+        flex: 0 0 auto;
+        overflow-wrap: anywhere;
+      }
+
+      > div:has(.fa-tag) {
+        min-width: 0;
+        overflow-wrap: anywhere;
+
+        @include bp.sm {
+          flex: 1 1 12rem;
+        }
+      }
     }
 
     /* icons */
