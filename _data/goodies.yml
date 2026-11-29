@@ -116,3 +116,18 @@
       - SVG
       - Vanilla JS
 
+- name: Klavyk
+  category: Tools
+  description: A zero-dependency falling-notes MIDI piano player, visualizer, and Web Audio synthesizer.
+  image: /assets/img/goodies/klavyk.png
+  iframe_url: /goodies/klavyk/index.html
+  info:
+    summary: A Synthesia-style falling-notes MIDI piano player and polyphonic Web Audio synthesizer that runs entirely in the browser. Import .mid/.midi files or folders into a local IndexedDB library, play along with computer keyboard, multi-touch, or hardware Web MIDI, and customize 12 key-drop visual effects, 9 instrument voices, reverb/delay FX, scale highlighting, and practice mode.
+    controls: Open the built-in Bach BWV 846 demo or drop MIDI files to start. Press Space to play/pause, Left/Right to seek, Up/Down to adjust fall speed, or use A–L and W–P keys to play the piano directly. Click the gear icon for Visuals, Audio & FX, and Tracks settings.
+    tech:
+      - Canvas 2D
+      - WebGL
+      - Web Audio
+      - Web MIDI
+      - Vanilla JS
+
