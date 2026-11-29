@@ -117,12 +117,6 @@
     "tags": "kotlin"
   },
   {
-    "name": "RebootToRecovery",
-    "description": "Reboot normally or to recovery or bootloader (Needs ROOT)",
-    "url": "https://github.com/theonlyasdk/RebootToRecovery",
-    "tags": "kotlin"
-  },
-  {
     "name": "glitterOS",
     "description": "Operating system simulator written in HTML, CSS and JS",
     "url": "https://github.com/theonlyasdk/glitterOS",
