@@ -8,5 +8,4 @@
 #   macOS (brew)  : brew install python-tk
 #   Windows       : bundled with the official python.org installer
 #
-# Optional – required for the ✨ Gemini tag-suggestion feature:
-google-genai>=1.0.0
+# No third-party pip packages are required (uses Python stdlib urllib for Gemini REST API calls).
