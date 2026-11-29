@@ -1,132 +1,229 @@
 [
   {
-    "name": "Blockterm",
-    "description": "A small web terminal written using plain ol' HTML, CSS and JS",
-    "url": "https://github.com/theonlyasdk/blockterm/",
-    "tags": "fun,demo",
-    "demo_url": "https://theonlyasdk.github.io/blockterm"
+    "name": "wublet",
+    "description": "Windows desktop equalizer with a Rust audio engine, Tauri UI, stereo vectorscope, and spectrogram. No Equalizer APO needed.",
+    "url": "https://github.com/theonlyasdk/wublet",
+    "demo_url": "https://theonlyasdk.github.io/wublet/",
+    "tags": "audio-enhancements,audio-processing,audio-visualizer,bass-booster,dsp,equalizer,equalizer-apo-alternative,parametric-equalizer,rust,spectrogram,system-wide-equalizer,tauri,windows,windows-11"
   },
   {
-    "name": "Geminix",
-    "description": "Frontend for Google's Gemini LLM",
-    "url": "https://github.com/theonlyasdk/geminix",
-    "tags": "ai,utility"
+    "name": "klavyk",
+    "description": "Self-contained HTML5 falling-notes MIDI piano player, Web Audio synth, and WebGL/Canvas visualizer - Live: https://theonlyasdk.github.io/klavyk/",
+    "url": "https://github.com/theonlyasdk/klavyk",
+    "demo_url": "https://theonlyasdk.github.io/klavyk/",
+    "tags": "javascript"
   },
   {
-    "name": "FakeEngine",
-    "description": "It's just a search engine. Trust me.",
-    "url": "https://github.com/theonlyasdk/fake-engine",
-    "tags": "fun",
-    "demo_url": "https://theonlyasdk.github.io/fake-engine"
+    "name": "chatgpt-chat-manager",
+    "description": "Chrome extension to search, filter, tag, batch archive/delete, rename, and export ChatGPT chats from a native on-page manager.",
+    "url": "https://github.com/theonlyasdk/chatgpt-chat-manager",
+    "tags": "javascript"
   },
   {
-    "name": "TextEditor",
-    "description": "A simple text editor with syntax highlighting written in FreePascal/Lazarus",
-    "url": "https://github.com/theonlyasdk/TextEditor",
-    "tags": "freepascal,lazarus,text-editor,utility"
+    "name": "AgenticHydra",
+    "description": "A native Android workspace for AI chat, research, and coding. Bring your own models, review tool actions, and work with local projects.",
+    "url": "https://github.com/theonlyasdk/AgenticHydra",
+    "tags": "ai-agents,android,jetpack-compose,kotlin,llm,material3,ollama"
   },
   {
-    "name": "Backsolate (for Windows)",
-    "description": "Image subject isolation/background removal using CNNs on device (WinForms frontend)",
-    "url": "https://github.com/theonlyasdk/backsolate-win",
-    "tags": "background-removal,ai,cnn,winforms,windows,c#,image"
+    "name": "pdf-editor",
+    "description": "Local desktop PDF editor built with Tauri and Rust",
+    "url": "https://github.com/theonlyasdk/pdf-editor",
+    "tags": "typescript"
   },
   {
-    "name": "Kwizbus",
-    "description": "A simple tool for creating and taking multiple-choice quizzes.",
-    "url": "https://github.com/theonlyasdk/kwizbus/",
-    "tags": "quiz,mcq,ai,gemini",
-    "demo_url": "https://theonlyasdk.github.io/kwizbus/"
+    "name": "ubuntu-for-ginkgo",
+    "description": "Mainline Linux 7.0 + Ubuntu 26.04 LTS (Plasma 6 Wayland) for Xiaomi Redmi Note 8 (ginkgo / Snapdragon 665 / SM6125)",
+    "url": "https://github.com/theonlyasdk/ubuntu-for-ginkgo",
+    "tags": "c"
   },
   {
-    "name": "MySQL Table Formatter",
-    "description": "Convert MySQL-like table text to HTML or formatted text",
-    "url": "https://github.com/theonlyasdk/mysql-table-formatter",
-    "tags": "mysql,formatter,document,ms-word,tables",
-    "demo_url": "https://theonlyasdk.github.io/mysql-table-formatter/"
+    "name": "Sketchpens",
+    "description": "Lightweight drawing application written in FreePascal using Lazarus",
+    "url": "https://github.com/theonlyasdk/Sketchpens",
+    "tags": "crossplatform,drawing-app,freepascal,lazarus,windows"
   },
   {
-    "name": "Calkulator",
-    "description": "Simple calculator/mathematical expression evaluator written in JS",
-    "url": "https://github.com/theonlyasdk/calkulator",
-    "demo_url": "https://theonlyasdk.github.io/calkulator/",
-    "tags": "calculator,parser,expression-eval,javascript"
+    "name": "droidmgr",
+    "description": "A GUI for scrcpy and an Android device manager written in Python using tkinter",
+    "url": "https://github.com/theonlyasdk/droidmgr",
+    "tags": "python"
   },
   {
-    "name": "JPEG Artifact Remover",
+    "name": "PouchStream",
+    "description": "Stream media from your phone through a nice web interface",
+    "url": "https://github.com/theonlyasdk/PouchStream",
+    "tags": "java"
+  },
+  {
+    "name": "adb-mcp",
+    "description": "MCP server that gives coding agents hands and eyes on a real Android device: screenshots, UI tree, taps, typing, app lifecycle, logcat, wireless adb.",
+    "url": "https://github.com/theonlyasdk/adb-mcp",
+    "tags": "python"
+  },
+  {
+    "name": "ghive",
+    "description": "GitHub CLI (gh) frontend written in Python with TKinter",
+    "url": "https://github.com/theonlyasdk/ghive",
+    "tags": "python"
+  },
+  {
+    "name": "AnEdiKit",
+    "description": "Lightweight set of media tools, for video editors and creatives",
+    "url": "https://github.com/theonlyasdk/AnEdiKit",
+    "tags": "javascript"
+  },
+  {
+    "name": "todays-stuff",
+    "description": "Today's Stuff - a small daily items PWA (todo/notes)",
+    "url": "https://github.com/theonlyasdk/todays-stuff",
+    "demo_url": "https://theonlyasdk.github.io/todays-stuff/",
+    "tags": "github-pages,html,productivity,vanilla-js,web-app"
+  },
+  {
+    "name": "android-haptics-lab",
+    "description": "Modern Android haptics testing and impulse benchmarking lab app",
+    "url": "https://github.com/theonlyasdk/android-haptics-lab",
+    "tags": "kotlin"
+  },
+  {
+    "name": "DexWorks",
+    "description": "APK analysis and decompilation tool for Android",
+    "url": "https://github.com/theonlyasdk/DexWorks",
+    "tags": "kotlin"
+  },
+  {
+    "name": "vcard-reader-tk",
+    "description": "Simple VCard reader written in Python and TKinter",
+    "url": "https://github.com/theonlyasdk/vcard-reader-tk",
+    "tags": "python"
+  },
+  {
+    "name": "Chronosnap",
+    "description": "Change dates of photos so it appears correct in your Gallery!",
+    "url": "https://github.com/theonlyasdk/Chronosnap",
+    "tags": "kotlin"
+  },
+  {
+    "name": "jpeg-artifact-remover",
     "description": "Frontend for jpeg2png written using Lazarus/FreePascal",
     "url": "https://github.com/theonlyasdk/jpeg-artifact-remover",
-    "tags": "windows,lazarus,gui,image-processing,freepascal,jpeg2png,artifact-remover"
+    "tags": "artifact-remover,freepascal,gui,image-processing,jpeg2png,lazarus,windows"
   },
   {
-    "name": "Bootstrap Scratchpad",
-    "description": "A scratchpad for mocking up Bootstrap user interfaces",
-    "url": "https://github.com/theonlyasdk/bs-scratchpad",
-    "tags": "bootstrap,ui,mockup,scratchpad",
-    "demo_url": "https://theonlyasdk.github.io/bs-scratchpad/"
+    "name": "WPStatusSaver",
+    "description": "Save Whatsapp statuses to your gallery!",
+    "url": "https://github.com/theonlyasdk/WPStatusSaver",
+    "tags": "kotlin"
   },
   {
-    "name": "Thumbman",
-    "description": "Grab YouTube thumbnails",
-    "url": "https://github.com/theonlyasdk/thumbman",
-    "tags": "youtube,download,thumbnail",
-    "demo_url": "https://theonlyasdk.github.io/thumbman/"
-  },
-  {
-    "name": "Webdev Toolkit",
-    "description": "A set of tools for making web development easy",
-    "url": "https://github.com/theonlyasdk/webdev-toolkit-react",
-    "tags": "css,toolkit,reactjs,webdev,css-generator,vite",
-    "demo_url": "https://theonlyasdk.github.io/webdev-toolkit-react/"
-  },
-  {
-    "name": "Quick Media Converter",
-    "description": "Quickly convert between different audio formats",
-    "url": "https://github.com/theonlyasdk/QuickMediaConverter",
-    "tags": "ffmpeg,media-converter,format-conversion,media-extraction"
-  },
-  {
-    "name": "ASDK Toolkit",
-    "description": "Handy tools such as converters, calculators, encoders, etc. to make your life easier",
-    "url": "https://github.com/theonlyasdk/asdk-toolkit",
-    "tags": "tools,toolkit,converters,calculators,encoders",
-    "demo_url": "https://theonlyasdk.github.io/asdk-toolkit/"
+    "name": "RebootToRecovery",
+    "description": "Reboot normally or to recovery or bootloader (Needs ROOT)",
+    "url": "https://github.com/theonlyasdk/RebootToRecovery",
+    "tags": "kotlin"
   },
   {
     "name": "glitterOS",
     "description": "Operating system simulator written in HTML, CSS and JS",
     "url": "https://github.com/theonlyasdk/glitterOS",
     "demo_url": "https://theonlyasdk.github.io/glitterOS/",
-    "tags": "operating-system, simulator, html, css, javascript, educational, web-demo, interactive"
+    "tags": "css,html,js,os-simulator"
   },
   {
-    "name": "droidmgr",
-    "description": "A GUI for scrcpy and an Android device manager written in Python using tkinter",
-    "url": "https://github.com/theonlyasdk/droidmgr",
-    "tags": "scrcpy,android,device-manager,python,tkinter,linux"
+    "name": "magebox",
+    "description": "An easy to use image manipulation software, right in your browser.",
+    "url": "https://github.com/theonlyasdk/magebox",
+    "demo_url": "https://theonlyasdk.github.io/magebox/",
+    "tags": "css,html,image-editor,image-processing,js"
+  },
+  {
+    "name": "mc-bedrock-server-manager",
+    "description": "Easy to use Minecraft Bedrock server management GUI",
+    "url": "https://github.com/theonlyasdk/mc-bedrock-server-manager",
+    "tags": "python"
   },
   {
     "name": "Gophervisor",
     "description": "QEMU Frontend written in Golang",
     "url": "https://github.com/theonlyasdk/Gophervisor",
-    "tags": "qemu,gui,frontend,golang,linux"
+    "tags": "golang,gui,linux,qemu,qemu-frontend,virtual-machine"
   },
   {
     "name": "crayons",
     "description": "A simple image annotator written in GTK.",
     "url": "https://github.com/theonlyasdk/crayons",
-    "tags": "image,annotator,gtk,linux"
+    "tags": "annotator,gtk,image,linux"
   },
   {
     "name": "TachyonDL",
     "description": "An easy to use download manager for Windows written in C# and WPF",
     "url": "https://github.com/theonlyasdk/TachyonDL",
-    "tags": "download-manager,windows,wpf,csharp"
+    "tags": "csharp,dotnet,download-manager,windows"
   },
   {
-    "name": "Sketchpens",
-    "description": "Lightweight drawing application written in FreePascal using Lazarus",
-    "url": "https://github.com/theonlyasdk/Sketchpens",
-    "tags": "drawing,freepascal,image,lazarus,cross-platform"
+    "name": "thumbman",
+    "description": "Grab YouTube thumbnails",
+    "url": "https://github.com/theonlyasdk/thumbman",
+    "demo_url": "https://theonlyasdk.github.io/thumbman/",
+    "tags": "download,thumbnail,youtube"
+  },
+  {
+    "name": "bs-scratchpad",
+    "description": "A scratchpad for mocking up Bootstrap user interfaces",
+    "url": "https://github.com/theonlyasdk/bs-scratchpad",
+    "demo_url": "https://theonlyasdk.github.io/bs-scratchpad/",
+    "tags": "bootstrap,mockup,scratchpad,ui"
+  },
+  {
+    "name": "QuickMediaConverter",
+    "description": "Quickly convert between different audio formats",
+    "url": "https://github.com/theonlyasdk/QuickMediaConverter",
+    "tags": "ffmpeg,format-conversion,media-converter,media-extraction"
+  },
+  {
+    "name": "backsolate-win",
+    "description": "Image subject isolation/background removal using CNNs on device (WinForms frontend)",
+    "url": "https://github.com/theonlyasdk/backsolate-win",
+    "tags": "background-remover,convolutional-neural-networks,frontend,image-processing,on-device-ai,u2net,windows,winforms"
+  },
+  {
+    "name": "kwizbus",
+    "description": "A simple tool for creating and taking multiple-choice quizzes.",
+    "url": "https://github.com/theonlyasdk/kwizbus",
+    "demo_url": "https://theonlyasdk.github.io/kwizbus/",
+    "tags": "ai,css,gemini,html,js,mcq,quiz"
+  },
+  {
+    "name": "fake-engine",
+    "description": "It's just a search engine. Trust me.",
+    "url": "https://github.com/theonlyasdk/fake-engine",
+    "demo_url": "https://theonlyasdk.github.io/fake-engine/",
+    "tags": "fun,gravity,js,physics"
+  },
+  {
+    "name": "mysql-table-formatter",
+    "description": "Convert MySQL-like table text to HTML or formatted text",
+    "url": "https://github.com/theonlyasdk/mysql-table-formatter",
+    "demo_url": "https://theonlyasdk.github.io/mysql-table-formatter/",
+    "tags": "converter,formatter,markdown,mysql,table"
+  },
+  {
+    "name": "blockterm",
+    "description": "Block-based HTML terminal",
+    "url": "https://github.com/theonlyasdk/blockterm",
+    "demo_url": "https://theonlyasdk.github.io/blockterm/",
+    "tags": "block,css,html,js,terminal,web"
+  },
+  {
+    "name": "TextEditor",
+    "description": "A simple text editor with syntax highlighting written in FreePascal/Lazarus",
+    "url": "https://github.com/theonlyasdk/TextEditor",
+    "tags": "cross-platform,freepascal,lazarus,lazarus-app,linux,mac,syntax-highlighting,text-editor,windows"
+  },
+  {
+    "name": "FileDownloader",
+    "description": "Simple file downloader utility written in FreePascal using Lazarus",
+    "url": "https://github.com/theonlyasdk/FileDownloader",
+    "tags": "downloader,file-downloader,freepascal,lazarus,lazarus-app,networking"
   }
 ]
