@@ -38,10 +38,10 @@ order: 7
     width: 100%;
     height: 100%;
     opacity: 0;
-    transition: opacity 0.9s ease;
+    transition: opacity 0.45s ease;
   }
 
-  .about-flux-hero.is-ready .about-flux-canvas {
+  .about-flux-hero.is-active .about-flux-canvas {
     opacity: 1;
   }
 
@@ -328,7 +328,7 @@ order: 7
     var lightMode = isLightMode();
     var ratio = canvas.width / Math.max(1, container.clientWidth);
     var intro = Math.min(1, reveal);
-    var opacity = lightMode ? 0.18 : 0.38;
+    var opacity = lightMode ? 0.08 : 0.16;
 
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.useProgram(prog.program);
@@ -414,9 +414,20 @@ order: 7
     pointer.y = (rect.height - y) * ratio;
   }
 
+  function setActive(active) {
+    if (active) {
+      hero.classList.add('is-active');
+    } else {
+      hero.classList.remove('is-active');
+    }
+  }
+
   window.addEventListener('pointermove', function (event) {
     var wasInside = pointer.inside;
     locate(event);
+    var overBody = pointer.inside && (!mainContainer || mainContainer.contains(event.target));
+    pointer.inside = overBody;
+    setActive(overBody);
     if (pointer.inside && !wasInside && magnet.active < 0.05) {
       magnet.x = pointer.x;
       magnet.y = pointer.y;
@@ -426,6 +437,9 @@ order: 7
 
   window.addEventListener('pointerdown', function (event) {
     locate(event);
+    var overBody = pointer.inside && (!mainContainer || mainContainer.contains(event.target));
+    pointer.inside = overBody;
+    setActive(overBody);
     if (!pointer.inside || reduce) return;
     swirl.x = pointer.x;
     swirl.y = pointer.y;
@@ -434,11 +448,15 @@ order: 7
   }, { passive: true });
 
   window.addEventListener('pointerup', function (event) {
-    if (event.pointerType !== 'mouse') pointer.inside = false;
+    if (event.pointerType !== 'mouse') {
+      pointer.inside = false;
+      setActive(false);
+    }
   }, { passive: true });
 
   document.documentElement.addEventListener('pointerleave', function () {
     pointer.inside = false;
+    setActive(false);
   });
 
   document.addEventListener('visibilitychange', function () {
@@ -458,7 +476,6 @@ order: 7
     window.addEventListener('resize', resize);
   }
 
-  hero.classList.add('is-ready');
   resize();
 })();
 </script>
