@@ -327,23 +327,25 @@
     var dx = r0.left - it.fit.left;
     var dy = r0.top - it.fit.top;
     var s = r0.width / it.fit.w;
+    var pageRadius = window.getComputedStyle(it.thumb).borderRadius;
     it.img.style.transition = 'none';
+    it.img.style.borderRadius = pageRadius;
     it.img.style.transform = 'translate3d(' + dx + 'px, ' + dy + 'px, 0) scale(' + s + ')';
+    void it.img.offsetWidth;
 
     requestAnimationFrame(function () {
-      requestAnimationFrame(function () {
+      if (state !== 'opening') return;
+      it.img.style.transition = 'transform 0.36s ' + EASE + ', border-radius 0.36s ease';
+      it.img.style.borderRadius = '0';
+      it.img.style.transform = 'translate3d(0, 0, 0) scale(1)';
+      backdrop.style.opacity = '1';
+      clearTimeout(openTimer);
+      openTimer = window.setTimeout(function () {
         if (state !== 'opening') return;
-        it.img.style.transition = 'transform 0.36s ' + EASE;
-        it.img.style.transform = 'translate3d(0, 0, 0) scale(1)';
-        backdrop.style.opacity = '1';
-        clearTimeout(openTimer);
-        openTimer = window.setTimeout(function () {
-          if (state !== 'opening') return;
-          state = 'open';
-          viewer.setAttribute('data-state', 'open');
-          showChrome(true);
-        }, 370);
-      });
+        state = 'open';
+        viewer.setAttribute('data-state', 'open');
+        showChrome(true);
+      }, 370);
     });
     return true;
   }
@@ -686,6 +688,11 @@
 
     stopMomentum();
     upsertPointer(e);
+    try {
+      viewer.setPointerCapture(e.pointerId);
+    } catch (err) {
+      /* capture is best-effort */
+    }
 
     if (pointers.length === 2) {
       clearTapPending();
@@ -828,6 +835,13 @@
 
   function onPointerUp(e) {
     removePointer(e.pointerId);
+    try {
+      if (viewer && viewer.hasPointerCapture && viewer.hasPointerCapture(e.pointerId)) {
+        viewer.releasePointerCapture(e.pointerId);
+      }
+    } catch (err) {
+      /* ignore */
+    }
 
     if (pinch) {
       if (pointers.length >= 2) {
