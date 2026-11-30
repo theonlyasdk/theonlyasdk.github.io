@@ -5,7 +5,7 @@ order: 7
 ---
 
 <style>
-  .about-aurora-hero {
+  .about-flux-hero {
     position: fixed;
     top: 0;
     left: 0;
@@ -13,43 +13,40 @@ order: 7
     height: 100vh;
     z-index: -1;
     pointer-events: none;
-    opacity: 0.72;
     -webkit-mask-image: linear-gradient(to right, transparent 0, #000 12%, #000 88%, transparent 100%);
     mask-image: linear-gradient(to right, transparent 0, #000 12%, #000 88%, transparent 100%);
   }
 
-  #main-wrapper > .container.has-about-aurora {
+  #main-wrapper > .container.has-about-flux {
     position: relative;
     z-index: 2;
     isolation: isolate;
     overflow-x: clip;
   }
 
-  .about-aurora-hero canvas {
+  .about-flux-container {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .about-flux-canvas {
     position: absolute;
     inset: 0;
     display: block;
     width: 100%;
     height: 100%;
     opacity: 0;
-    transition: opacity 1s ease;
+    transition: opacity 0.9s ease;
   }
 
-  .about-aurora-hero.is-ready canvas {
+  .about-flux-hero.is-ready .about-flux-canvas {
     opacity: 1;
   }
 
-  .about-aurora-hero.is-unsupported::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background:
-      radial-gradient(65% 35% at 30% 10%, color-mix(in srgb, #3A29FF 26%, transparent), transparent 70%),
-      radial-gradient(65% 35% at 70% 15%, color-mix(in srgb, #FF94B4 22%, transparent), transparent 70%);
-  }
-
   @media (prefers-reduced-motion: reduce) {
-    .about-aurora-hero canvas {
+    .about-flux-canvas {
       transition: none;
     }
   }
@@ -75,8 +72,10 @@ order: 7
   }
 </style>
 
-<div class="about-aurora-hero" id="about-aurora-hero" aria-hidden="true">
-  <canvas id="about-aurora-canvas"></canvas>
+<div class="about-flux-hero" id="about-flux-hero" aria-hidden="true">
+  <div class="about-flux-container" id="about-flux-container">
+    <canvas class="about-flux-canvas" id="about-flux-canvas"></canvas>
+  </div>
 </div>
 
 <div style="text-align: center; margin-bottom: 2rem;">
@@ -93,125 +92,373 @@ order: 7
 
 <script>
 (function () {
-  /* React Bits Aurora background ported to vanilla WebGL2 */
-  var hero = document.getElementById('about-aurora-hero');
-  var canvas = document.getElementById('about-aurora-canvas');
-  if (!hero || !canvas) return;
+  /* React Bits FluxLines background ported to vanilla WebGL2 */
+  var hero = document.getElementById('about-flux-hero');
+  var container = document.getElementById('about-flux-container');
+  var canvas = document.getElementById('about-flux-canvas');
+  if (!hero || !container || !canvas) return;
 
-  var container = document.querySelector('#main-wrapper > .container');
-  if (container) {
-    container.classList.add('has-about-aurora');
+  var mainContainer = document.querySelector('#main-wrapper > .container');
+  if (mainContainer) {
+    mainContainer.classList.add('has-about-flux');
   }
 
   function syncBounds() {
-    if (!container) return;
-    var rect = container.getBoundingClientRect();
+    if (!mainContainer) return;
+    var rect = mainContainer.getBoundingClientRect();
     hero.style.left = rect.left + 'px';
     hero.style.right = Math.max(0, window.innerWidth - rect.right) + 'px';
   }
   syncBounds();
   window.addEventListener('resize', syncBounds);
 
-  var gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: true });
-  if (!gl) {
-    hero.classList.add('is-unsupported');
-    return;
+  var gl = canvas.getContext('webgl2', {
+    alpha: true,
+    premultipliedAlpha: true,
+    antialias: false,
+    depth: false,
+    stencil: false
+  });
+  if (!gl) return;
+
+  var MAX_COLORS = 8;
+  var INTRO_SECONDS = 1.8;
+
+  var VERTEX = '#version 300 es\n' +
+    'in vec2 aPosition;\n' +
+    'void main() {\n' +
+    '  gl_Position = vec4(aPosition, 0.0, 1.0);\n' +
+    '}\n';
+
+  var FIELD = 'float hash(vec3 p3) {\n' +
+    '  p3 = fract(p3 * 0.1031);\n' +
+    '  p3 += dot(p3, p3.zyx + 33.33);\n' +
+    '  return fract((p3.x + p3.y) * p3.z);\n' +
+    '}\n' +
+    'float smin(float a, float b, float k) {\n' +
+    '  float r = exp2(-a / k) + exp2(-b / k);\n' +
+    '  return -k * log2(r);\n' +
+    '}\n' +
+    'float sinlerp(float a, float b, float w) {\n' +
+    '  return mix(a, b, (sin(w * 3.14159265 - 3.14159265 / 2.0) + 1.0) / 2.0);\n' +
+    '}\n' +
+    'float vn(vec2 p, float s, float seed) {\n' +
+    '  vec2 cellp = floor(p / s);\n' +
+    '  vec2 relp = mod(p, s);\n' +
+    '  float g1 = hash(vec3(cellp, seed));\n' +
+    '  float g2 = hash(vec3(cellp.x + 1.0, cellp.y, seed));\n' +
+    '  float g3 = hash(vec3(cellp.x + 1.0, cellp.y + 1.0, seed));\n' +
+    '  float g4 = hash(vec3(cellp.x, cellp.y + 1.0, seed));\n' +
+    '  float bx = sinlerp(g1, g2, relp.x / s);\n' +
+    '  float tx = sinlerp(g4, g3, relp.x / s);\n' +
+    '  return sinlerp(bx, tx, relp.y / s);\n' +
+    '}\n' +
+    'float dbn(vec2 p, float s, float seed) {\n' +
+    '  float o = s / 2.0;\n' +
+    '  float n0 = vn(p, s, seed);\n' +
+    '  float n1 = vn(p + vec2(o, o), s, seed + 0.1);\n' +
+    '  float n2 = vn(p + vec2(-o, o), s, seed + 0.2);\n' +
+    '  float n3 = vn(p + vec2(o, -o), s, seed + 0.3);\n' +
+    '  float n4 = vn(p + vec2(-o, -o), s, seed + 0.4);\n' +
+    '  return (2.0 * n0 + 1.5 * n1 + 1.25 * n2 + 1.125 * n3 + n4) / 7.0;\n' +
+    '}\n';
+
+  var FRAGMENT = '#version 300 es\n' +
+    'precision highp float;\n' +
+    'precision highp int;\n' +
+    'uniform vec2 uResolution;\n' +
+    'uniform float uTime;\n' +
+    'uniform vec2 uFlow;\n' +
+    'uniform float uSpeed;\n' +
+    'uniform float uScale;\n' +
+    'uniform float uTurbulence;\n' +
+    'uniform float uFluidity;\n' +
+    'uniform float uRimWidth;\n' +
+    'uniform float uSharpness;\n' +
+    'uniform float uShimmer;\n' +
+    'uniform float uGlow;\n' +
+    'uniform float uLine;\n' +
+    'uniform float uMaxHalf;\n' +
+    'uniform vec3 uColors[' + MAX_COLORS + '];\n' +
+    'uniform int uColorCount;\n' +
+    'uniform vec4 uMagnet;\n' +
+    'uniform vec4 uSwirl;\n' +
+    'uniform float uReveal;\n' +
+    'uniform float uLight;\n' +
+    'uniform float uOpaque;\n' +
+    'uniform vec3 uBackground;\n' +
+    'uniform float uOpacity;\n' +
+    'out vec4 outColor;\n' +
+    FIELD +
+    'vec3 palette(float h) {\n' +
+    '  float x = clamp(h, 0.0, 1.0) * float(uColorCount - 1);\n' +
+    '  int i = int(floor(x));\n' +
+    '  int j = min(i + 1, uColorCount - 1);\n' +
+    '  return mix(uColors[i], uColors[j], smoothstep(0.0, 1.0, x - float(i)));\n' +
+    '}\n' +
+    'void main() {\n' +
+    '  float ref = 700.0 / max(uScale, 0.05);\n' +
+    '  vec2 frag = gl_FragCoord.xy;\n' +
+    '  vec2 toMagnet = (frag - uMagnet.xy) / uResolution.y;\n' +
+    '  float pull = uMagnet.z * exp(-dot(toMagnet, toMagnet) / (uMagnet.w * uMagnet.w));\n' +
+    '  if (pull > 0.001) {\n' +
+    '    float angle = pull * 0.55;\n' +
+    '    float c = cos(angle);\n' +
+    '    float s = sin(angle);\n' +
+    '    frag = uMagnet.xy + mat2(c, s, -s, c) * (frag - uMagnet.xy);\n' +
+    '  }\n' +
+    '  if (uSwirl.w > 0.0) {\n' +
+    '    vec2 d = frag - uSwirl.xy;\n' +
+    '    float reach = uSwirl.z;\n' +
+    '    float angle = uSwirl.w * exp(-dot(d, d) / (reach * reach));\n' +
+    '    float c = cos(angle);\n' +
+    '    float s = sin(angle);\n' +
+    '    frag = uSwirl.xy + mat2(c, s, -s, c) * d;\n' +
+    '  }\n' +
+    '  vec2 p = frag / uResolution.y * ref;\n' +
+    '  float spd = 200.0 * uSpeed;\n' +
+    '  float t = uTime;\n' +
+    '  vec2 dir = uFlow;\n' +
+    '  vec2 perp = vec2(-dir.y, dir.x);\n' +
+    '  float distort1 = vn(p + perp * (t * spd), 60.0, 10.0) * 50.0 * uTurbulence;\n' +
+    '  float distort2 = vn(p - perp * (t * spd), 120.0, 15.0) * 100.0 * uTurbulence;\n' +
+    '  float peaks = dbn(p + distort1 + dir * (t * spd * 0.5), 40.0, 1.0);\n' +
+    '  float peaks2 = dbn(p + distort2 - dir * (t * spd * 0.5), 40.0, 0.0);\n' +
+    '  float field = smin(peaks, peaks2, max(uFluidity, 0.001));\n' +
+    '  float slope = length(vec2(dFdx(field), dFdy(field)));\n' +
+    '  float gap = abs(field - 0.4);\n' +
+    '  float pixels = gap / max(slope, 1e-6);\n' +
+    '  float halfBand = max(uRimWidth, 0.001) * 0.5;\n' +
+    '  float across = max(gap / halfBand, pixels / uMaxHalf);\n' +
+    '  float band = 5.0 * uRimWidth * (1.0 - across);\n' +
+    '  float reveal = smoothstep(0.2, 0.85, pull);\n' +
+    '  float shimmer = vn(p + dir * (t * spd * 0.5), 60.0, 12.0) * uShimmer * (1.0 - reveal * 0.75);\n' +
+    '  float lit = clamp(band - shimmer, 0.0, 1.0);\n' +
+    '  float glow = pow(lit, uSharpness) * uGlow * (1.0 + reveal * 0.25);\n' +
+    '  float core = uLine > 0.0 ? smoothstep(uLine + 0.75, uLine - 0.75, pixels) * max(smoothstep(0.08, 0.6, glow), reveal) : 0.0;\n' +
+    '  float shine = clamp(glow, 0.0, 1.0);\n' +
+    '  float energy = max(shine * shine, core * 0.85) * uReveal;\n' +
+    '  float h = clamp(0.5 + (peaks - peaks2) * 0.8, 0.0, 1.0);\n' +
+    '  vec3 tint = palette(h);\n' +
+    '  if (uLight > 0.5) {\n' +
+    '    float chroma = max(tint.r, max(tint.g, tint.b)) - min(tint.r, min(tint.g, tint.b));\n' +
+    '    vec3 ink = mix(vec3(0.07, 0.07, 0.08), tint * 0.55, clamp(chroma * 1.6, 0.0, 1.0));\n' +
+    '    float cover = energy * uOpacity;\n' +
+    '    outColor = uOpaque > 0.5 ? vec4(mix(uBackground, ink, cover), 1.0) : vec4(ink * cover, cover);\n' +
+    '    return;\n' +
+    '  }\n' +
+    '  vec3 light = tint * energy * uOpacity;\n' +
+    '  outColor = uOpaque > 0.5 ? vec4(uBackground + light, 1.0) : vec4(light, max(light.r, max(light.g, light.b)));\n' +
+    '}\n';
+
+  function clamp(value, min, max) {
+    return Math.min(max, Math.max(min, value));
   }
 
-  var vertSrc = '#version 300 es\nin vec2 position;\nvoid main() {\n  gl_Position = vec4(position, 0.0, 1.0);\n}\n';
-  var fragSrc = '#version 300 es\nprecision highp float;\nuniform float uTime;\nuniform float uAmplitude;\nuniform vec3 uColorStops[3];\nuniform vec2 uResolution;\nuniform float uBlend;\nout vec4 fragColor;\nvec3 permute(vec3 x) { return mod(((x * 34.0) + 1.0) * x, 289.0); }\nfloat snoise(vec2 v) {\n  const vec4 C = vec4(0.211324865405187, 0.366025403784439, -0.577350269189626, 0.024390243902439);\n  vec2 i = floor(v + dot(v, C.yy));\n  vec2 x0 = v - i + dot(i, C.xx);\n  vec2 i1 = (x0.x > x0.y) ? vec2(1.0, 0.0) : vec2(0.0, 1.0);\n  vec4 x12 = x0.xyxy + C.xxzz;\n  x12.xy -= i1;\n  i = mod(i, 289.0);\n  vec3 p = permute(permute(i.y + vec3(0.0, i1.y, 1.0)) + i.x + vec3(0.0, i1.x, 1.0));\n  vec3 m = max(0.5 - vec3(dot(x0, x0), dot(x12.xy, x12.xy), dot(x12.zw, x12.zw)), 0.0);\n  m = m * m;\n  m = m * m;\n  vec3 x = 2.0 * fract(p * C.www) - 1.0;\n  vec3 h = abs(x) - 0.5;\n  vec3 ox = floor(x + 0.5);\n  vec3 a0 = x - ox;\n  m *= 1.79284291400159 - 0.85373472095314 * (a0 * a0 + h * h);\n  vec3 g;\n  g.x = a0.x * x0.x + h.x * x0.y;\n  g.yz = a0.yz * x12.xz + h.yz * x12.yw;\n  return 130.0 * dot(m, g);\n}\nstruct ColorStop { vec3 color; float position; };\nvec3 colorRamp(ColorStop c0, ColorStop c1, ColorStop c2, float factor) {\n  vec3 col = mix(c0.color, c1.color, clamp((factor - c0.position) / (c1.position - c0.position), 0.0, 1.0));\n  return mix(col, c2.color, clamp((factor - c1.position) / (c2.position - c1.position), 0.0, 1.0));\n}\nvoid main() {\n  vec2 uv = gl_FragCoord.xy / uResolution;\n  ColorStop c0 = ColorStop(uColorStops[0], 0.0);\n  ColorStop c1 = ColorStop(uColorStops[1], 0.5);\n  ColorStop c2 = ColorStop(uColorStops[2], 1.0);\n  vec3 rampColor = colorRamp(c0, c1, c2, uv.x);\n  float height = snoise(vec2(uv.x * 2.0 + uTime * 0.1, uTime * 0.25)) * 0.5 * uAmplitude;\n  height = exp(height);\n  height = (uv.y * 2.0 - height + 0.2);\n  float intensity = 0.6 * height;\n  float midPoint = 0.20;\n  float auroraAlpha = smoothstep(midPoint - uBlend * 0.5, midPoint + uBlend * 0.5, intensity);\n  vec3 auroraColor = intensity * rampColor;\n  fragColor = vec4(auroraColor * auroraAlpha, auroraAlpha * 0.55);\n}\n';
-
-  function compileShader(type, source) {
+  function compile(type, source) {
     var shader = gl.createShader(type);
+    if (!shader) return null;
     gl.shaderSource(shader, source);
     gl.compileShader(shader);
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-      gl.deleteShader(shader);
+    if (gl.getShaderParameter(shader, gl.COMPILE_STATUS)) return shader;
+    gl.deleteShader(shader);
+    return null;
+  }
+
+  function link() {
+    var vertex = compile(gl.VERTEX_SHADER, VERTEX);
+    var fragment = compile(gl.FRAGMENT_SHADER, FRAGMENT);
+    var program = gl.createProgram();
+    if (!vertex || !fragment || !program) return null;
+    gl.attachShader(program, vertex);
+    gl.attachShader(program, fragment);
+    gl.bindAttribLocation(program, 0, 'aPosition');
+    gl.linkProgram(program);
+    gl.deleteShader(vertex);
+    gl.deleteShader(fragment);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+      gl.deleteProgram(program);
       return null;
     }
-    return shader;
+    var uniforms = {};
+    var count = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS);
+    for (var i = 0; i < count; i++) {
+      var info = gl.getActiveUniform(program, i);
+      if (info) uniforms[info.name.replace('[0]', '')] = gl.getUniformLocation(program, info.name);
+    }
+    return { program: program, uniforms: uniforms };
   }
 
-  var vs = compileShader(gl.VERTEX_SHADER, vertSrc);
-  var fs = compileShader(gl.FRAGMENT_SHADER, fragSrc);
-  if (!vs || !fs) {
-    hero.classList.add('is-unsupported');
-    return;
-  }
+  var prog = link();
+  if (!prog) return;
+  var u = prog.uniforms;
 
-  var program = gl.createProgram();
-  gl.attachShader(program, vs);
-  gl.attachShader(program, fs);
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-    hero.classList.add('is-unsupported');
-    return;
-  }
-
-  var posLoc = gl.getAttribLocation(program, 'position');
+  var buffer = gl.createBuffer();
   var vao = gl.createVertexArray();
   gl.bindVertexArray(vao);
-  var buf = gl.createBuffer();
-  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  gl.enableVertexAttribArray(posLoc);
-  gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
 
-  var uTime = gl.getUniformLocation(program, 'uTime');
-  var uAmplitude = gl.getUniformLocation(program, 'uAmplitude');
-  var uColorStops = gl.getUniformLocation(program, 'uColorStops');
-  var uResolution = gl.getUniformLocation(program, 'uResolution');
-  var uBlend = gl.getUniformLocation(program, 'uBlend');
+  var palette = new Float32Array(MAX_COLORS * 3);
+  for (var ci = 0; ci < 3; ci++) {
+    palette[ci * 3] = 1.0;
+    palette[ci * 3 + 1] = 1.0;
+    palette[ci * 3 + 2] = 1.0;
+  }
 
-  gl.enable(gl.BLEND);
-  gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  function isLightMode() {
+    var mode = document.documentElement.getAttribute('data-mode');
+    if (mode === 'light') return true;
+    if (mode === 'dark') return false;
+    return !(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  }
+
+  var reduce = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)').matches : false;
+  var pointer = { x: 0, y: 0, inside: false };
+  var magnet = { x: 0, y: 0, active: 0 };
+  var swirl = { x: 0, y: 0, age: 10 };
+  var time = 0;
+  var reveal = reduce ? 1 : 0;
+  var raf = 0;
+  var last = 0;
+
+  function render() {
+    var lightMode = isLightMode();
+    var ratio = canvas.width / Math.max(1, container.clientWidth);
+    var intro = Math.min(1, reveal);
+    var opacity = lightMode ? 0.18 : 0.38;
+
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.useProgram(prog.program);
+    gl.bindVertexArray(vao);
+    gl.uniform2f(u.uResolution, canvas.width, canvas.height);
+    gl.uniform1f(u.uTime, time);
+    gl.uniform2f(u.uFlow, 0, -1);
+    gl.uniform1f(u.uSpeed, 0.5);
+    gl.uniform1f(u.uScale, 1.6);
+    gl.uniform1f(u.uTurbulence, 1.0);
+    gl.uniform1f(u.uFluidity, 0.1);
+    gl.uniform1f(u.uRimWidth, 0.2);
+    gl.uniform1f(u.uSharpness, 2.5);
+    gl.uniform1f(u.uShimmer, 1.5);
+    gl.uniform1f(u.uGlow, 2.45);
+    gl.uniform1f(u.uLine, 1.0 * ratio * 0.5);
+    gl.uniform1f(u.uMaxHalf, 28 * ratio);
+    gl.uniform3fv(u.uColors, palette);
+    gl.uniform1i(u.uColorCount, 3);
+    gl.uniform4f(u.uMagnet, magnet.x, magnet.y, magnet.active * 1.0, 0.35);
+
+    var age = swirl.age;
+    var twist = 1.9 * Math.min(1, age / 0.23) * Math.exp(-Math.max(0, age - 0.23) * 1.1);
+    gl.uniform4f(u.uSwirl, swirl.x, swirl.y, canvas.height * 0.22 * (1 + age * 0.5), age < 6 ? twist : 0);
+    gl.uniform1f(u.uReveal, intro * intro * (3 - 2 * intro));
+    gl.uniform1f(u.uLight, lightMode ? 1 : 0);
+    gl.uniform1f(u.uOpaque, 0);
+    gl.uniform3f(u.uBackground, lightMode ? 1 : 0.0706, lightMode ? 1 : 0.0588, lightMode ? 1 : 0.0902);
+    gl.uniform1f(u.uOpacity, opacity);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+
+  function frame(now) {
+    raf = 0;
+    if (document.hidden) return;
+    var dt = last ? clamp((now - last) / 1000, 0.0005, 0.05) : 1 / 60;
+    last = now;
+    var motion = reduce ? 0 : 1;
+    time += dt * motion;
+    swirl.age += dt;
+    if (!reduce && reveal < 1) reveal = Math.min(1, reveal + dt / INTRO_SECONDS);
+    else if (reduce) reveal = 1;
+
+    var engaged = pointer.inside;
+    var follow = 1 - Math.exp(-dt / 0.15);
+    if (engaged) {
+      magnet.x += (pointer.x - magnet.x) * follow;
+      magnet.y += (pointer.y - magnet.y) * follow;
+    }
+    var target = engaged ? 1 : 0;
+    magnet.active += (target - magnet.active) * (1 - Math.exp(-dt / 0.3));
+    if (Math.abs(target - magnet.active) < 0.001) magnet.active = target;
+
+    render();
+    if (motion > 0 || magnet.active !== target || reveal < 1 || swirl.age < 6) {
+      raf = requestAnimationFrame(frame);
+    } else {
+      last = 0;
+    }
+  }
+
+  function wake() {
+    if (!raf && !document.hidden) raf = requestAnimationFrame(frame);
+  }
 
   function resize() {
-    var dpr = Math.min(window.devicePixelRatio || 1, 2);
-    var w = Math.max(1, Math.floor(hero.clientWidth * dpr));
-    var h = Math.max(1, Math.floor(hero.clientHeight * dpr));
-    if (canvas.width !== w || canvas.height !== h) {
-      canvas.width = w;
-      canvas.height = h;
-    }
-    gl.viewport(0, 0, canvas.width, canvas.height);
-  }
-  resize();
-  window.addEventListener('resize', resize);
-
-  var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var startTime = performance.now();
-  var rafId = 0;
-
-  function render(now) {
-    var elapsed = reducedMotion ? 2.5 : (now - startTime) * 0.001 * 0.6;
-    gl.clearColor(0, 0, 0, 0);
-    gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.useProgram(program);
-    gl.bindVertexArray(vao);
-    gl.uniform1f(uTime, elapsed);
-    gl.uniform1f(uAmplitude, 1.0);
-    gl.uniform3fv(uColorStops, new Float32Array([
-      0.227, 0.161, 1.0,
-      1.0, 0.580, 0.706,
-      1.0, 0.196, 0.196
-    ]));
-    gl.uniform2f(uResolution, canvas.width, canvas.height);
-    gl.uniform1f(uBlend, 0.5);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
-    if (!reducedMotion && !document.hidden) {
-      rafId = requestAnimationFrame(render);
-    }
+    var width = Math.max(1, container.clientWidth);
+    var height = Math.max(1, container.clientHeight);
+    var ratio = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.max(1, Math.round(width * ratio));
+    canvas.height = Math.max(1, Math.round(height * ratio));
+    render();
+    wake();
   }
 
-  document.addEventListener('visibilitychange', function () {
-    if (!document.hidden && !reducedMotion) {
-      cancelAnimationFrame(rafId);
-      rafId = requestAnimationFrame(render);
+  function locate(event) {
+    var rect = container.getBoundingClientRect();
+    var x = event.clientX - rect.left;
+    var y = event.clientY - rect.top;
+    var ratio = canvas.width / Math.max(1, rect.width);
+    pointer.inside = x >= 0 && y >= 0 && x <= rect.width && y <= rect.height;
+    pointer.x = x * ratio;
+    pointer.y = (rect.height - y) * ratio;
+  }
+
+  window.addEventListener('pointermove', function (event) {
+    var wasInside = pointer.inside;
+    locate(event);
+    if (pointer.inside && !wasInside && magnet.active < 0.05) {
+      magnet.x = pointer.x;
+      magnet.y = pointer.y;
     }
+    wake();
+  }, { passive: true });
+
+  window.addEventListener('pointerdown', function (event) {
+    locate(event);
+    if (!pointer.inside || reduce) return;
+    swirl.x = pointer.x;
+    swirl.y = pointer.y;
+    swirl.age = 0;
+    wake();
+  }, { passive: true });
+
+  window.addEventListener('pointerup', function (event) {
+    if (event.pointerType !== 'mouse') pointer.inside = false;
+  }, { passive: true });
+
+  document.documentElement.addEventListener('pointerleave', function () {
+    pointer.inside = false;
   });
 
+  document.addEventListener('visibilitychange', function () {
+    last = 0;
+    wake();
+  });
+
+  if (typeof MutationObserver !== 'undefined') {
+    new MutationObserver(function () {
+      render();
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-mode'] });
+  }
+
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(resize).observe(container);
+  } else {
+    window.addEventListener('resize', resize);
+  }
+
   hero.classList.add('is-ready');
-  rafId = requestAnimationFrame(render);
+  resize();
 })();
 </script>
