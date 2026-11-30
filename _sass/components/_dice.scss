@@ -131,6 +131,9 @@
     .dice-morph-pill {
       max-width: 320px;
       padding: 0 0.85rem 0 0.5rem;
+      background: var(--card-bg);
+      border: 1px solid var(--btn-border-color);
+      box-shadow: 0 2px 0 var(--dice-extrusion-bg);
 
       @include bp.lt(bp.get(lg)) {
         max-width: calc(100vw - 110px);
@@ -166,9 +169,9 @@
   max-width: 34px;
   border-radius: 9999px;
   padding: 0 5px;
-  background: var(--card-bg);
-  border: 1px solid var(--btn-border-color);
-  box-shadow: 0 2px 0 var(--dice-extrusion-bg);
+  background: transparent;
+  border: 0;
+  box-shadow: none;
   overflow: hidden;
   box-sizing: border-box;
   text-decoration: none !important;
@@ -177,7 +180,7 @@
               padding 0.32s ease;
 }
 
-#random-dice-btn:hover .dice-morph-pill {
+#random-dice-btn.is-morphed:hover .dice-morph-pill {
   border-color: var(--link-color);
 }
 

@@ -2,21 +2,20 @@
 layout: compress
 ---
 
+{% assign curious_pages = site.tabs | where_exp: 't', 't.url != "/goodies/"' %}
 [
   {% for post in site.posts %}
   {
     "title": {{ post.title | jsonify }},
     "url": {{ post.url | relative_url | jsonify }},
     "type": "post"
-  }{% unless forloop.last and site.data.goodies.size == 0 %},{% endunless %}
+  }{% unless forloop.last and curious_pages.size == 0 %},{% endunless %}
   {% endfor %}
-  {% for goodie in site.data.goodies %}
-  {% if goodie.iframe_url and goodie.iframe_url contains '/goodies/' %}
+  {% for tab in curious_pages %}
   {
-    "title": {{ goodie.name | jsonify }},
-    "url": {{ goodie.iframe_url | relative_url | jsonify }},
-    "type": "goodie"
+    "title": {{ tab.title | default: tab.name | capitalize | jsonify }},
+    "url": {{ tab.url | relative_url | jsonify }},
+    "type": "page"
   }{% unless forloop.last %},{% endunless %}
-  {% endif %}
   {% endfor %}
 ]

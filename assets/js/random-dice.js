@@ -13,10 +13,8 @@
     { title: 'Optimizing KDE Plasma 6 on CachyOS', url: '/posts/optimizing-kde-plasma-6-on-cachyos/', type: 'post' },
     { title: 'SSH into Termux over USB', url: '/posts/ssh-into-termux-over-usb/', type: 'post' },
     { title: 'PNPM for NPM Users', url: '/posts/pnpm-for-npm-users/', type: 'post' },
-    { title: 'Cellular Automaton', url: '/goodies/cellular-automaton/index.html', type: 'goodie' },
-    { title: 'Procedural Terrain', url: '/goodies/procedural-terrain/index.html', type: 'goodie' },
-    { title: 'Sorting Visualizer', url: '/goodies/sorting-visualizer/index.html', type: 'goodie' },
-    { title: 'Fractal Viewer', url: '/goodies/fractal-viewer/index.html', type: 'goodie' }
+    { title: 'My Projects', url: '/projects/', type: 'page' },
+    { title: 'About', url: '/about/', type: 'page' }
   ];
 
   var targets = FALLBACK_TARGETS.slice();
@@ -188,11 +186,16 @@
       return;
     }
 
-    /* Choose destination (filtering out current URL) */
+    /* Choose destination (filtering out current URL and goodies) */
     var currentPath = window.location.pathname.replace(/\/+$/, '');
     var candidates = targets.filter(function (t) {
       var targetPath = t.url.replace(/\/+$/, '');
-      return targetPath !== currentPath && targetPath !== '';
+      return (
+        targetPath !== currentPath &&
+        targetPath !== '' &&
+        t.type !== 'goodie' &&
+        targetPath.indexOf('/goodies') !== 0
+      );
     });
 
     if (candidates.length === 0) candidates = targets;

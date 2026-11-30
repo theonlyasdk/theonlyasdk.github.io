@@ -9,6 +9,11 @@
     margin-top: 2.5rem;
   }
 
+  .deferred-post-card {
+    content-visibility: auto;
+    contain-intrinsic-size: auto none auto 220px;
+  }
+
   .card-wrapper {
     &:hover {
       text-decoration: none;

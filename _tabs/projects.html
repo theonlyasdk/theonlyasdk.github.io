@@ -63,8 +63,8 @@ title: My Projects
     position: relative;
     width: 100%;
     height: 100%;
-    /* Lets a finger drag tilt the card instead of scrolling the page. */
-    touch-action: none;
+    /* Allow native vertical page scrolling on touch devices. */
+    touch-action: pan-y;
     perspective: 1000px;
     opacity: 0;
     animation: slideIn 2s var(--spring-ease) var(--anim-delay, 0s) forwards;

@@ -310,6 +310,7 @@ function tiltInstallGlobal() {
   window.addEventListener(
     'pointermove',
     (e) => {
+      if (e.pointerType === 'touch') return;
       /* Don't run the card-tilt loop while interacting with the top bar
          controls (filter/view toggles) — it thrashes layout and blocks drags. */
       var t = e.target;
@@ -354,18 +355,6 @@ const settleWrap = () => {
   wrap.addEventListener('animationcancel', settleWrap, { once: true });
   tiltRegistry.push({ wrap: wrap, card: card, glare: wrap.querySelector('.t-tilt-glare') });
   tiltInstallGlobal();
-
-  wrap.addEventListener('pointerdown', (e) => {
-    /* Touch and pen: capture so a drag keeps targeting the card even if the
-       finger drifts past its edge. */
-    if (e.pointerType !== 'mouse') {
-      try {
-        wrap.setPointerCapture(e.pointerId);
-      } catch (err) {
-        /* capture is best-effort */
-      }
-    }
-  });
 
   wrap.addEventListener('pointerup', () => {
     const entry = tiltRegistry.find((t) => t.wrap === wrap);
