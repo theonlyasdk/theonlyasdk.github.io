@@ -31,7 +31,7 @@ UTILITY = {
 }
 
 # Classes that are only emitted by JavaScript or conditional Liquid branches.
-EXTRA = {"circle-exclamation", "square-x-twitter"}
+EXTRA = {"circle-exclamation", "snowflake", "square-x-twitter"}
 
 
 def parse_codepoints() -> dict[str, int]:

@@ -29,11 +29,11 @@
 .fa-check-circle{--fa:"\f058"}
 .fa-circle{--fa:"\f111"}
 .fa-circle-exclamation{--fa:"\f06a"}
+.fa-circle-half-stroke{--fa:"\f042"}
 .fa-clipboard{--fa:"\f328"}
 .fa-close{--fa:"\f00d"}
 .fa-code{--fa:"\f121"}
 .fa-compass{--fa:"\f14e"}
-.fa-display{--fa:"\e163"}
 .fa-envelope{--fa:"\f0e0"}
 .fa-exclamation-circle{--fa:"\f06a"}
 .fa-facebook-square{--fa:"\f082"}
@@ -56,6 +56,7 @@
 .fa-reddit{--fa:"\f1a1"}
 .fa-rss{--fa:"\f09e"}
 .fa-search{--fa:"\f002"}
+.fa-snowflake{--fa:"\f2dc"}
 .fa-spinner{--fa:"\f110"}
 .fa-square-reddit{--fa:"\f1a2"}
 .fa-square-threads{--fa:"\e619"}
