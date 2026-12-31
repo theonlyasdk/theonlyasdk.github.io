@@ -3,15 +3,23 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#03050c" />
-    <meta name="description" content="A 3D New Year countdown and celebration — Bye Bye 2026, Happy New Year 2027." />
+    <meta name="theme-color" content="#02040a" />
+    <meta name="description" content="A sculpted 3D New Year countdown and celebration — Bye Bye 2026, Happy New Year 2027." />
     <title>Bye Bye 2026 — Happy New Year 2027</title>
 
+    <!-- Flatten network waterfall for instant load -->
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap"
+      rel="preload"
+      href="https://cdn.jsdelivr.net/fontsource/fonts/cinzel@6.0.1/latin-900-normal.ttf"
+      as="fetch"
+      crossorigin
+    />
+    <link
       rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap"
     />
 
     <link rel="stylesheet" href="./styles.css" />
@@ -25,19 +33,34 @@
         }
       }
     </script>
+
+    <!-- Parallel module preload -->
+    <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.min.js" crossorigin />
+    <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/gsap@3.15.1/index.js" crossorigin />
+    <link rel="modulepreload" href="./js/main.js" />
+    <link rel="modulepreload" href="./js/quality.js" />
+    <link rel="modulepreload" href="./js/scene.js" />
+    <link rel="modulepreload" href="./js/shaders.js" />
+    <link rel="modulepreload" href="./js/fireworks.js" />
+    <link rel="modulepreload" href="./js/time.js" />
+    <link rel="modulepreload" href="./js/audio.js" />
   </head>
   <body data-phase="loading">
+    <!-- Instant velvet sky backdrop while WebGL initializes -->
+    <div class="backdrop-fallback" aria-hidden="true"></div>
+
     <!-- WebGL 3D Canvas Layer -->
     <canvas id="scene-canvas" aria-label="Interactive 3D New Year 2027 scene"></canvas>
 
-    <!-- Subtle cinematic vignette & grain -->
+    <!-- Whisper-subtle edge vignette -->
     <div class="atmosphere-vignette" aria-hidden="true"></div>
-    <div class="film-grain" aria-hidden="true"></div>
 
-    <!-- Minimal editorial loader -->
+    <!-- Feather-light hairline loader -->
     <div id="loader" class="loader" role="status" aria-live="polite">
-      <div class="loader-ring" aria-hidden="true"></div>
-      <p class="loader-label">Composing the horizon&hellip;</p>
+      <div class="loader-track" aria-hidden="true">
+        <div class="loader-bar"></div>
+      </div>
+      <p class="loader-label">Preparing 2027</p>
     </div>
 
     <!-- Overlay UI Layer -->
@@ -98,14 +121,14 @@
             A brighter chapter begins &mdash; new minimal site arriving soon.
           </p>
           <p class="panel-caption" id="celebration-caption">
-            Tap anywhere in the sky to launch fireworks &middot; Drag to orbit
+            Tap the sky for fireworks &middot; Drag to orbit
           </p>
         </section>
 
         <!-- Sleek Utility Dock -->
         <nav class="control-dock" aria-label="Scene controls">
           <button type="button" id="btn-sound" class="dock-btn" aria-pressed="false" title="Toggle synthesized audio">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M11 5 6 9H2v6h4l5 4V5Z" />
               <path class="icon-sound-wave" d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14" />
               <path class="icon-sound-mute" d="m22 9-6 6M16 9l6 6" />
@@ -114,25 +137,29 @@
           </button>
 
           <button type="button" id="btn-salvo" class="dock-btn" title="Launch a firework salvo">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" />
             </svg>
             <span>Fireworks</span>
           </button>
 
           <button type="button" id="btn-trigger" class="dock-btn dock-btn-accent" title="Preview the midnight 2026 to 2027 transition">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <polygon points="6 3 20 12 6 21 6 3" />
             </svg>
             <span id="btn-trigger-label">Preview 2027</span>
           </button>
 
+          <button type="button" id="btn-quality" class="dock-btn dock-btn-quiet" title="Cycle graphics quality (reloads view)">
+            <span id="btn-quality-label">Ultra AA</span>
+          </button>
+
           <button type="button" id="btn-motion" class="dock-btn" title="Pause or resume motion">
-            <svg class="icon-pause" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg class="icon-pause" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <rect x="6" y="4" width="4" height="16" rx="1" />
               <rect x="14" y="4" width="4" height="16" rx="1" />
             </svg>
-            <svg class="icon-play" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg class="icon-play" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <polygon points="6 4 20 12 6 20 6 4" />
             </svg>
             <span id="btn-motion-label">Pause</span>
@@ -141,7 +168,6 @@
       </footer>
     </div>
 
-    <!-- Fallback message if WebGL is unavailable -->
     <noscript>
       <div class="noscript-card">
         <h1>Bye Bye 2026 &middot; Happy New Year 2027</h1>

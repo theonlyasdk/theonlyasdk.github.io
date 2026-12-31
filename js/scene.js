@@ -1,15 +1,16 @@
-// Three.js Master 3D Scene for the New Year 2026 -> 2027 Experience.
-// Layered cleanly: renderer + post-processing (Bloom + OutputPass), custom
-// night-gala PMREM studio env, aurora sky dome, true real-time liquid-mirror
-// Reflector sea, sculpted beveled Cinzel 2026/2027 typography, celestial
-// horological astrolabe, 1,400-shard shatter system, sky lanterns, foil
-// confetti, golden energy ribbons, shockwave torus, and GPU fireworks.
+// Museum-Grade 3D New Year 2026 -> 2027 Scene.
+// Composition: serene dark sanctuary around sculpted beveled Cinzel numerals,
+// architectural obsidian-and-gold plinth, clean 2-ring horological astrolabe
+// behind the year (never slicing through text), seamless horizon mist veil,
+// WebGL2 MSAA (up to 8x) + SMAA post-processing on Desktop, and a blazingly
+// fast direct-rendered single-pass tier on Mobile.
 
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
 import { Font } from 'three/addons/loaders/FontLoader.js';
@@ -18,88 +19,83 @@ import { Reflector } from 'three/addons/objects/Reflector.js';
 import {
   createSkyShaderMaterial,
   createMirrorWaterShader,
+  createFastMirrorWaterMaterial,
   createStarMaterial,
   createHaloShaderMaterial,
 } from './shaders.js';
 import { FireworksEngine } from './fireworks.js';
 
 const FONT_URL = 'https://cdn.jsdelivr.net/fontsource/fonts/cinzel@6.0.1/latin-900-normal.ttf';
-const SHARD_COUNT = 1400;
-const CONFETTI_COUNT = 650;
-const LANTERN_COUNT = 52;
-const DUST_COUNT = 900;
 
 export class NewYearScene {
-  constructor(canvas, audio) {
+  constructor(canvas, audio, preset) {
     this.canvas = canvas;
     this.audio = audio;
+    this.preset = preset;
 
     this.width = window.innerWidth;
     this.height = window.innerHeight;
-    this.dpr = Math.min(window.devicePixelRatio, 2);
+    this.dpr = Math.min(window.devicePixelRatio || 1, preset.dprCap);
 
     this.paused = false;
     this.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.elapsed = 0;
-    this.ringSpeedMultiplier = 1;
-    this.celebration = 0; // 0 = 2026 farewell, 1 = 2027 celebration
-    this.countdownTension = 0; // 0..1 during final 10 seconds
-    this.confettiActive = 0; // 0..1 visibility/intensity
+    this.confettiActive = 0;
     this.shardsActive = false;
     this.shardsTime = 0;
     this.pointer = new THREE.Vector2(0, 0);
     this.pointerTarget = new THREE.Vector2(0, 0);
-    this.cameraBaseOffset = new THREE.Vector3(0, 0, 0);
+
+    // Reusable math helpers initialized before any builder runs
+    this.raycaster = new THREE.Raycaster();
+    this.skyPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 18);
+    this.tmpObj = new THREE.Object3D();
+    this.tmpColor = new THREE.Color();
+    this.clock = new THREE.Clock();
 
     // Renderer
     this.renderer = new THREE.WebGLRenderer({
       canvas,
       antialias: true,
-      powerPreference: 'high-performance',
+      powerPreference: preset.name === 'low' ? 'default' : 'high-performance',
       alpha: false,
     });
     this.renderer.setSize(this.width, this.height);
     this.renderer.setPixelRatio(this.dpr);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.08;
+    this.renderer.toneMappingExposure = 1.06;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
 
-    // Scene & Camera (framed with generous headroom above astrolabe & below bottom HUD)
-    this.scene = new THREE.Scene();
-    this.camera = new THREE.PerspectiveCamera(44, this.width / this.height, 0.15, 420);
-    this.camera.position.set(0, 4.35, 23.8);
+    // Query true GPU MSAA capability on WebGL2
+    const gl = this.renderer.getContext();
+    this.maxSamples = this.renderer.capabilities.isWebGL2 ? gl.getParameter(gl.MAX_SAMPLES) || 0 : 0;
 
-    // OrbitControls (clamped gracefully above mirror water)
+    // Scene & Camera (generous headroom above raised grand astrolabe & below bottom HUD)
+    this.scene = new THREE.Scene();
+    this.camera = new THREE.PerspectiveCamera(44, this.width / this.height, 0.2, 420);
+    this.camera.position.set(0, 4.9, 27.8);
+
+    // OrbitControls gracefully clamped above the mirror sea
     this.controls = new OrbitControls(this.camera, this.canvas);
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.055;
     this.controls.enablePan = false;
-    this.controls.target.set(0, 4.25, 0);
-    this.controls.minDistance = 10.5;
-    this.controls.maxDistance = 36;
-    this.controls.minPolarAngle = Math.PI * 0.22;
-    this.controls.maxPolarAngle = Math.PI * 0.492;
+    this.controls.target.set(0, 4.85, -0.8);
+    this.controls.minDistance = 12;
+    this.controls.maxDistance = 38;
+    this.controls.minPolarAngle = Math.PI * 0.24;
+    this.controls.maxPolarAngle = Math.PI * 0.49;
     this.controls.update();
 
-    // Post-processing: high threshold so ONLY hot sparks/fireworks/jewels bloom — razor-sharp gold digits!
-    this.composer = new EffectComposer(this.renderer);
-    this.composer.setPixelRatio(this.dpr);
-    this.composer.setSize(this.width, this.height);
-    this.renderPass = new RenderPass(this.scene, this.camera);
-    this.bloomPass = new UnrealBloomPass(
-      new THREE.Vector2(this.width, this.height),
-      0.34, // strength
-      0.36, // radius
-      0.92  // threshold
-    );
-    this.outputPass = new OutputPass();
-    this.composer.addPass(this.renderPass);
-    this.composer.addPass(this.bloomPass);
-    this.composer.addPass(this.outputPass);
+    // Post-processing pipeline (WebGL2 MSAA HalfFloat RT + Bloom + SMAA + OutputPass)
+    this.composer = null;
+    this.bloomPass = null;
+    this.smaaPass = null;
+    this._setupPostProcessing();
 
-    // Shared animation proxies driven by GSAP
+    // Animation state proxies driven by GSAP
     this.fxState = {
-      bloomStrength: 0.34,
+      bloomStrength: preset.bloomStrength,
       celebration: 0,
       surge: 0,
       ringSpeed: 1,
@@ -110,38 +106,27 @@ export class NewYearScene {
       tension: 0,
     };
 
-    // Reusable helpers (initialized before builders that populate InstancedMeshes)
-    this.raycaster = new THREE.Raycaster();
-    this.skyPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 16);
-    this.tmpObj = new THREE.Object3D();
-    this.tmpVec = new THREE.Vector3();
-    this.tmpColor = new THREE.Color();
-    this.clock = new THREE.Clock();
-
-    // Environment & Lights
+    // Environment, lighting & brushed metal textures
     this._setupEnvironment();
     this._setupLights();
-
-    // Procedural brushed-metal surface textures
-    this.brushedMaps = this._createBrushedMetalTextures();
-
-    // Materials shared across hero elements
+    this.brushedMaps = preset.useBrushedTexture ? this._createBrushedMetalTextures() : null;
     this._createMaterials();
 
-    // Scene Layers
+    // Scene Layers (clean, architectural, uncrowded)
     this._buildSkyAndStars();
     this._buildMirrorSea();
+    this._buildPlinth();
     this._buildHaloAndShockwave();
     this._buildAstrolabe();
-    this._buildRibbons();
     this._buildSkyLanterns();
     this._buildStardust();
     this._buildShards();
     this._buildConfetti();
 
-    // Hero year groups (populated once TTF font resolves)
+    // Sculpted Year Monoliths (harmoniously centered inside the upper halo ring!)
     this.heroGroup = new THREE.Group();
-    this.heroGroup.position.set(0, 4.15, 0);
+    this.heroGroup.position.set(0, 4.15, 0.25);
+    this.heroGroup.scale.setScalar(0.92);
     this.scene.add(this.heroGroup);
 
     this.group2026 = new THREE.Group();
@@ -152,72 +137,119 @@ export class NewYearScene {
     this.digits2027 = [];
     this.glyphOrigins2026 = [];
 
-    // Fireworks engine
-    this.fireworks = new FireworksEngine(this.scene, this.audio);
+    // GPU Fireworks Symphony with velocity-aligned silky streak trails
+    this.fireworks = new FireworksEngine(this.scene, this.audio, preset);
 
-    // Pointer listeners for parallax & click-to-launch fireworks
     this._bindEvents();
+  }
+
+  _setupPostProcessing() {
+    if (!this.preset.useComposer) return;
+
+    const samples = this.renderer.capabilities.isWebGL2
+      ? Math.min(this.preset.msaaSamples, this.maxSamples)
+      : 0;
+
+    // Crucial: multisampled HalfFloat render target keeps thin gold rings & serif edges razor-smooth!
+    const rt = new THREE.WebGLRenderTarget(
+      Math.max(1, Math.floor(this.width * this.dpr)),
+      Math.max(1, Math.floor(this.height * this.dpr)),
+      {
+        type: THREE.HalfFloatType,
+        samples,
+      }
+    );
+
+    this.composer = new EffectComposer(this.renderer, rt);
+    this.composer.setPixelRatio(this.dpr);
+    this.composer.setSize(this.width, this.height);
+
+    this.renderPass = new RenderPass(this.scene, this.camera);
+    this.bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(this.width, this.height),
+      this.preset.bloomStrength,
+      this.preset.bloomRadius,
+      this.preset.bloomThreshold
+    );
+
+    this.composer.addPass(this.renderPass);
+    this.composer.addPass(this.bloomPass);
+
+    // SMAA executes in linear-sRGB right BEFORE OutputPass in Three.js 0.188+
+    if (this.preset.useSMAA) {
+      this.smaaPass = new SMAAPass();
+      this.composer.addPass(this.smaaPass);
+    }
+
+    this.outputPass = new OutputPass();
+    this.composer.addPass(this.outputPass);
   }
 
   _setupEnvironment() {
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     pmrem.compileEquirectangularShader();
 
-    // Sculpted night-gala studio reflection scene so gold & titanium bevels gleam richly.
+    // Pure midnight-navy & champagne gallery softboxes (ZERO pink cast on obsidian plinth or bevels!)
     const envScene = new THREE.Scene();
-    envScene.background = new THREE.Color(0x050814);
+    envScene.background = new THREE.Color(0x030610);
 
     const panels = [
-      { pos: [0, 14, 10], rot: [Math.PI * 0.35, 0, 0], size: [26, 8], color: 0xffe4b3, power: 2.3 },
-      { pos: [16, 4, 6], rot: [0, -Math.PI * 0.45, 0], size: [12, 18], color: 0xffc873, power: 2.1 },
-      { pos: [-16, 5, 4], rot: [0, Math.PI * 0.45, 0], size: [12, 18], color: 0x6ec0ff, power: 1.9 },
-      { pos: [0, 2, -16], rot: [0, 0, 0], size: [34, 12], color: 0xe68fb0, power: 1.5 },
-      { pos: [0, -10, 0], rot: [-Math.PI / 2, 0, 0], size: [40, 40], color: 0x0e1428, power: 0.8 },
+      { pos: [0, 15, 11], rot: [Math.PI * 0.36, 0, 0], size: [26, 6], color: 0xffebb8, power: 2.1 },
+      { pos: [17, 5, 7], rot: [0, -Math.PI * 0.45, 0], size: [10, 16], color: 0xf0c272, power: 1.85 },
+      { pos: [-17, 6, 5], rot: [0, Math.PI * 0.45, 0], size: [10, 16], color: 0x6eaee8, power: 1.45 },
+      { pos: [0, 4, -18], rot: [0, 0, 0], size: [34, 12], color: 0x162442, power: 0.7 },
+      { pos: [0, -10, 0], rot: [-Math.PI / 2, 0, 0], size: [40, 40], color: 0x060a16, power: 0.5 },
     ];
 
     for (const p of panels) {
       const geo = new THREE.PlaneGeometry(p.size[0], p.size[1]);
-      const col = new THREE.Color(p.color).multiplyScalar(p.power);
-      const mat = new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide });
+      const mat = new THREE.MeshBasicMaterial({
+        color: new THREE.Color(p.color).multiplyScalar(p.power),
+        side: THREE.DoubleSide,
+      });
       const mesh = new THREE.Mesh(geo, mat);
       mesh.position.set(...p.pos);
       mesh.rotation.set(...p.rot);
       envScene.add(mesh);
     }
 
-    this.envRT = pmrem.fromScene(envScene, 0.045);
+    this.envRT = pmrem.fromScene(envScene, 0.05);
     this.scene.environment = this.envRT.texture;
     pmrem.dispose();
   }
 
   _setupLights() {
-    const hemi = new THREE.HemisphereLight(0x8bb6ff, 0x2b1d14, 0.72);
+    const hemi = new THREE.HemisphereLight(0x88b0f0, 0x20150d, 0.65);
     this.scene.add(hemi);
 
-    this.keyLight = new THREE.DirectionalLight(0xffe9c2, 1.95);
-    this.keyLight.position.set(11, 14, 16);
+    // Crisp museum key light
+    this.keyLight = new THREE.DirectionalLight(0xffebc8, 1.85);
+    this.keyLight.position.set(12, 13, 18);
     this.scene.add(this.keyLight);
 
-    this.rimCool = new THREE.DirectionalLight(0x7fd4ff, 1.1);
-    this.rimCool.position.set(-14, 9, -10);
+    // Cool sapphire architectural rim edge
+    this.rimCool = new THREE.DirectionalLight(0x7acbff, 1.05);
+    this.rimCool.position.set(-14, 9, -12);
     this.scene.add(this.rimCool);
 
-    this.rimWarm = new THREE.DirectionalLight(0xffb8a0, 0.9);
-    this.rimWarm.position.set(12, 4, -14);
+    // Warm champagne back rim edge (replaces dusty pink)
+    this.rimWarm = new THREE.DirectionalLight(0xf5cf90, 0.72);
+    this.rimWarm.position.set(14, 4, -14);
     this.scene.add(this.rimWarm);
 
-    this.corePoint = new THREE.PointLight(0xffcf73, 6.5, 28, 1.7);
-    this.corePoint.position.set(0, 4.4, 5.2);
-    this.scene.add(this.corePoint);
+    // Two slow gliding softbox sweep lights (refined intensity — zero blown-out flares)
+    this.sweepLightA = new THREE.PointLight(0xffe1a6, 5.8, 24, 1.7);
+    this.sweepLightA.position.set(-6, 5.6, 6.2);
+    this.scene.add(this.sweepLightA);
 
-    this.backPoint = new THREE.PointLight(0x88ccff, 5.5, 26, 1.6);
-    this.backPoint.position.set(0, 4.4, -4.2);
-    this.scene.add(this.backPoint);
+    this.sweepLightB = new THREE.PointLight(0x88c8ff, 3.6, 22, 1.8);
+    this.sweepLightB.position.set(6, 3.2, 5.4);
+    this.scene.add(this.sweepLightB);
   }
 
   _createBrushedMetalTextures() {
-    const w = 512;
-    const h = 512;
+    const w = 256;
+    const h = 256;
     const canvas = document.createElement('canvas');
     canvas.width = w;
     canvas.height = h;
@@ -226,17 +258,16 @@ export class NewYearScene {
     ctx.fillStyle = '#808080';
     ctx.fillRect(0, 0, w, h);
 
-    // Fine horizontal brushed grain streaks
     for (let y = 0; y < h; y++) {
-      const shade = 108 + Math.floor(Math.random() * 44);
+      const shade = 112 + Math.floor(Math.random() * 32);
       ctx.fillStyle = `rgb(${shade},${shade},${shade})`;
       ctx.fillRect(0, y, w, 1);
     }
-    for (let i = 0; i < 650; i++) {
+    for (let i = 0; i < 320; i++) {
       const y = Math.random() * h;
       const x = Math.random() * w;
-      const len = 40 + Math.random() * 180;
-      const alpha = 0.04 + Math.random() * 0.09;
+      const len = 28 + Math.random() * 110;
+      const alpha = 0.035 + Math.random() * 0.07;
       ctx.fillStyle = Math.random() < 0.5 ? `rgba(255,255,255,${alpha})` : `rgba(0,0,0,${alpha})`;
       ctx.fillRect(x, y, len, 1);
     }
@@ -244,72 +275,114 @@ export class NewYearScene {
     const bump = new THREE.CanvasTexture(canvas);
     bump.wrapS = THREE.RepeatWrapping;
     bump.wrapT = THREE.RepeatWrapping;
-    bump.repeat.set(0.32, 0.32);
-
+    bump.repeat.set(0.36, 0.36);
     return { bump };
   }
 
   _createMaterials() {
-    // 2026: Smoked antique bronze-gold (high-contrast sculpted silhouette)
-    this.mat2026 = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color(0xc28f5e),
-      metalness: 0.94,
-      roughness: 0.28,
-      bumpMap: this.brushedMaps.bump,
-      bumpScale: 0.018,
-      emissive: new THREE.Color(0x3a200e),
-      emissiveIntensity: 0.16,
-      clearcoat: 0.55,
-      clearcoatRoughness: 0.18,
-      envMapIntensity: 1.15,
-      transparent: true,
-      opacity: 1,
-    });
+    const usePhysical = this.preset.usePhysicalMetal;
+    const bump = this.brushedMaps ? this.brushedMaps.bump : null;
 
-    // 2027: Rich molten royal champagne gold (gleaming bevels, zero blow-out!)
-    this.mat2027 = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color(0xe6b458),
-      metalness: 0.96,
-      roughness: 0.21,
-      bumpMap: this.brushedMaps.bump,
-      bumpScale: 0.014,
-      emissive: new THREE.Color(0x6c4310),
-      emissiveIntensity: 0.18,
-      clearcoat: 0.72,
-      clearcoatRoughness: 0.12,
-      envMapIntensity: 1.32,
-      transparent: true,
-      opacity: 1,
-    });
+    if (usePhysical) {
+      // 2026: Smoked antique rose-bronze titanium (dignified farewell tone)
+      this.mat2026 = new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color(0xbd8d69),
+        metalness: 0.94,
+        roughness: 0.25,
+        bumpMap: bump,
+        bumpScale: 0.014,
+        emissive: new THREE.Color(0x321b0c),
+        emissiveIntensity: 0.14,
+        clearcoat: 0.55,
+        clearcoatRoughness: 0.18,
+        envMapIntensity: 1.18,
+        transparent: true,
+        opacity: 1,
+      });
 
-    // Inner gleaming trim for rings (restraint keeps focus on sculpture)
+      // 2027: Satin molten royal champagne gold (razor-crisp bevels, zero washout)
+      this.mat2027 = new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color(0xebbb64),
+        metalness: 0.96,
+        roughness: 0.19,
+        bumpMap: bump,
+        bumpScale: 0.011,
+        emissive: new THREE.Color(0x633c0c),
+        emissiveIntensity: 0.15,
+        clearcoat: 0.78,
+        clearcoatRoughness: 0.1,
+        envMapIntensity: 1.38,
+        transparent: true,
+        opacity: 1,
+      });
+
+      this.matObsidian = new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color(0x03050a),
+        metalness: 0.22,
+        roughness: 0.24,
+        clearcoat: 0.65,
+        clearcoatRoughness: 0.14,
+        envMapIntensity: 0.36,
+      });
+    } else {
+      // Mobile fast materials (zero clearcoat/bump overhead, still gleaming metallic!)
+      this.mat2026 = new THREE.MeshStandardMaterial({
+        color: new THREE.Color(0xc4946e),
+        metalness: 0.92,
+        roughness: 0.27,
+        emissive: new THREE.Color(0x382010),
+        emissiveIntensity: 0.22,
+        envMapIntensity: 1.25,
+        transparent: true,
+        opacity: 1,
+      });
+
+      this.mat2027 = new THREE.MeshStandardMaterial({
+        color: new THREE.Color(0xf0c26b),
+        metalness: 0.94,
+        roughness: 0.21,
+        emissive: new THREE.Color(0x6b420f),
+        emissiveIntensity: 0.24,
+        envMapIntensity: 1.4,
+        transparent: true,
+        opacity: 1,
+      });
+
+      this.matObsidian = new THREE.MeshStandardMaterial({
+        color: new THREE.Color(0x04060d),
+        metalness: 0.22,
+        roughness: 0.26,
+        envMapIntensity: 0.32,
+      });
+    }
+
     this.matTrimGold = new THREE.MeshStandardMaterial({
-      color: new THREE.Color(0xdcb466),
-      metalness: 0.95,
-      roughness: 0.22,
-      emissive: new THREE.Color(0x422a0c),
-      emissiveIntensity: 0.16,
-      envMapIntensity: 1.15,
+      color: new THREE.Color(0xe0b96b),
+      metalness: 0.96,
+      roughness: 0.2,
+      emissive: new THREE.Color(0x3b2408),
+      emissiveIntensity: 0.14,
+      envMapIntensity: 1.18,
     });
 
-    this.matTrimTitanium = new THREE.MeshStandardMaterial({
-      color: new THREE.Color(0x9fb8db),
+    this.matTrimPlatinum = new THREE.MeshStandardMaterial({
+      color: new THREE.Color(0x8899b3),
       metalness: 0.92,
-      roughness: 0.26,
-      emissive: new THREE.Color(0x13243b),
-      emissiveIntensity: 0.16,
-      envMapIntensity: 1.05,
+      roughness: 0.28,
+      emissive: new THREE.Color(0x101c2d),
+      emissiveIntensity: 0.12,
+      envMapIntensity: 1.0,
     });
   }
 
   _buildSkyAndStars() {
     this.skyMat = createSkyShaderMaterial();
-    const skyGeo = new THREE.SphereGeometry(200, 48, 32);
-    this.skyDome = new THREE.Mesh(skyGeo, this.skyMat);
+    const [ws, hs] = this.preset.skySegments;
+    this.skyDome = new THREE.Mesh(new THREE.SphereGeometry(200, ws, hs), this.skyMat);
     this.scene.add(this.skyDome);
 
-    // Multi-spectral twinkling 3D starfield
-    const count = 2600;
+    // Crisp astronomy-grade pinpoint starfield
+    const count = this.preset.starCount;
     const positions = new Float32Array(count * 3);
     const sizes = new Float32Array(count);
     const phases = new Float32Array(count);
@@ -317,23 +390,22 @@ export class NewYearScene {
 
     const starHues = [
       new THREE.Color(0xfff8e6),
-      new THREE.Color(0xffe3b8),
+      new THREE.Color(0xffe6bf),
       new THREE.Color(0xd2e8ff),
-      new THREE.Color(0xffd7e5),
       new THREE.Color(0xffffff),
     ];
 
     for (let i = 0; i < count; i++) {
-      const r = 75 + Math.random() * 105;
+      const r = 82 + Math.random() * 100;
       const theta = Math.random() * Math.PI * 2;
-      const yBias = Math.pow(Math.random(), 0.72);
-      const phi = Math.acos(0.03 + yBias * 0.97); // keep above horizon
+      const yBias = Math.pow(Math.random(), 0.7);
+      const phi = Math.acos(0.06 + yBias * 0.94);
 
       positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
       positions[i * 3 + 1] = r * Math.cos(phi);
       positions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
 
-      sizes[i] = 0.75 + Math.pow(Math.random(), 3.2) * 3.4;
+      sizes[i] = 0.65 + Math.pow(Math.random(), 3.6) * 2.2;
       phases[i] = Math.random() * 10;
 
       const c = starHues[Math.floor(Math.random() * starHues.length)];
@@ -348,272 +420,292 @@ export class NewYearScene {
     starGeo.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
     starGeo.setAttribute('aColor', new THREE.BufferAttribute(colors, 3));
 
-    this.starMat = createStarMaterial();
+    this.starMat = createStarMaterial(132.0);
+    this.starMat.uniforms.uPixelRatio.value = this.dpr;
     this.stars = new THREE.Points(starGeo, this.starMat);
     this.scene.add(this.stars);
   }
 
   _buildMirrorSea() {
-    const seaGeo = new THREE.PlaneGeometry(280, 280);
-    const shader = createMirrorWaterShader();
+    const seaGeo = new THREE.PlaneGeometry(240, 240);
 
-    this.mirrorSea = new Reflector(seaGeo, {
-      clipBias: 0.004,
-      textureWidth: Math.min(1024, Math.floor(this.width * this.dpr * 0.65)),
-      textureHeight: Math.min(1024, Math.floor(this.height * this.dpr * 0.65)),
-      color: 0x3b425c,
-      multisample: 0,
-      shader,
-    });
+    if (this.preset.useRealReflector) {
+      const targetW = Math.min(
+        this.preset.reflectorMaxSize,
+        Math.max(256, Math.floor(this.width * this.dpr * this.preset.reflectorScale))
+      );
+      const targetH = Math.min(
+        this.preset.reflectorMaxSize,
+        Math.max(256, Math.floor(this.height * this.dpr * this.preset.reflectorScale))
+      );
+      const samples = this.renderer.capabilities.isWebGL2
+        ? Math.min(this.preset.reflectorSamples, this.maxSamples)
+        : 0;
+
+      this.mirrorSea = new Reflector(seaGeo, {
+        clipBias: 0.004,
+        textureWidth: targetW,
+        textureHeight: targetH,
+        color: 0x3b4258,
+        multisample: samples,
+        shader: createMirrorWaterShader(),
+      });
+      this.isRealReflector = true;
+    } else {
+      this.fastSeaMat = createFastMirrorWaterMaterial();
+      this.mirrorSea = new THREE.Mesh(seaGeo, this.fastSeaMat);
+      this.isRealReflector = false;
+    }
+
     this.mirrorSea.rotation.x = -Math.PI / 2;
     this.mirrorSea.position.y = 0;
     this.scene.add(this.mirrorSea);
   }
 
-  _buildHaloAndShockwave() {
-    // Volumetric celestial corona behind the numerals
-    this.haloMat = createHaloShaderMaterial();
-    const haloGeo = new THREE.PlaneGeometry(17.5, 17.5);
-    this.haloMesh = new THREE.Mesh(haloGeo, this.haloMat);
-    this.haloMesh.position.set(0, 4.15, -1.6);
-    this.scene.add(this.haloMesh);
+  _buildPlinth() {
+    // Sculpted floating obsidian marble ceremonial dais with inlaid champagne-gold bezels
+    const segs = this.preset.name === 'low' ? 48 : 96;
+    const plinthGroup = new THREE.Group();
+    plinthGroup.position.set(0, 0.14, 0);
 
-    // Expanding midnight supernova shockwave torus
+    // Lower wide dark slab
+    const slab = new THREE.Mesh(
+      new THREE.CylinderGeometry(5.85, 6.22, 0.24, segs),
+      this.matObsidian
+    );
+    plinthGroup.add(slab);
+
+    // Subtle upper recessed tier
+    const tier = new THREE.Mesh(
+      new THREE.CylinderGeometry(4.95, 5.18, 0.12, segs),
+      this.matObsidian
+    );
+    tier.position.y = 0.18;
+    plinthGroup.add(tier);
+
+    // Two razor-fine inlaid champagne-gold trim rings
+    const rimOuter = new THREE.Mesh(
+      new THREE.TorusGeometry(5.86, 0.028, 12, segs),
+      this.matTrimGold
+    );
+    rimOuter.rotation.x = Math.PI / 2;
+    rimOuter.position.y = 0.12;
+    plinthGroup.add(rimOuter);
+
+    const rimInner = new THREE.Mesh(
+      new THREE.TorusGeometry(4.96, 0.02, 12, segs),
+      this.matTrimGold
+    );
+    rimInner.rotation.x = Math.PI / 2;
+    rimInner.position.y = 0.245;
+    plinthGroup.add(rimInner);
+
+    // Whisper-soft warm gold underglow kissing the obsidian water
+    this.baseHaloMat = new THREE.MeshBasicMaterial({
+      color: new THREE.Color(0xe6ba6b),
+      transparent: true,
+      opacity: 0.14,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    const underGlow = new THREE.Mesh(new THREE.RingGeometry(5.8, 7.1, segs), this.baseHaloMat);
+    underGlow.rotation.x = -Math.PI / 2;
+    underGlow.position.y = -0.06;
+    plinthGroup.add(underGlow);
+
+    this.scene.add(plinthGroup);
+  }
+
+  _buildHaloAndShockwave() {
+    this.haloMat = createHaloShaderMaterial();
+    const haloMesh = new THREE.Mesh(new THREE.PlaneGeometry(15.5, 15.5), this.haloMat);
+    haloMesh.position.set(0, 5.2, -4.4);
+    this.scene.add(haloMesh);
+
+    const swSegs = this.preset.name === 'low' ? 64 : 128;
     this.shockwaveMat = new THREE.MeshBasicMaterial({
-      color: new THREE.Color(0xffe099).multiplyScalar(2.2),
+      color: new THREE.Color(0xffe099).multiplyScalar(1.8),
       transparent: true,
       opacity: 0,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
-    const swGeo = new THREE.TorusGeometry(1, 0.048, 16, 128);
-    this.shockwave = new THREE.Mesh(swGeo, this.shockwaveMat);
-    this.shockwave.position.set(0, 4.15, 0);
+    this.shockwave = new THREE.Mesh(new THREE.TorusGeometry(1, 0.042, 12, swSegs), this.shockwaveMat);
+    this.shockwave.position.set(0, 4.0, 0.25);
     this.scene.add(this.shockwave);
 
-    // Secondary horizontal shockwave ring gliding across the sea surface
     this.shockwaveSeaMat = new THREE.MeshBasicMaterial({
-      color: new THREE.Color(0xffb866).multiplyScalar(2.0),
+      color: new THREE.Color(0xffb866).multiplyScalar(1.6),
       transparent: true,
       opacity: 0,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
-    const swSeaGeo = new THREE.TorusGeometry(1, 0.036, 12, 128);
-    this.shockwaveSea = new THREE.Mesh(swSeaGeo, this.shockwaveSeaMat);
+    this.shockwaveSea = new THREE.Mesh(new THREE.TorusGeometry(1, 0.032, 10, swSegs), this.shockwaveSeaMat);
     this.shockwaveSea.rotation.x = Math.PI / 2;
-    this.shockwaveSea.position.y = 0.14;
+    this.shockwaveSea.position.y = 0.16;
     this.scene.add(this.shockwaveSea);
   }
 
   _buildAstrolabe() {
+    // Clean, iconic 2-ring horological halo resting WITH MILLIMETER PRECISION on the plinth (y = 0.38)
+    // and strictly behind the year numerals — never cutting through the digits or plunging into the dais!
+    const [tubularSegs, radialSegs] = this.preset.ringSegments;
+    const outerRadius = 5.35;
+    const plinthTopY = 0.38;
     this.astrolabe = new THREE.Group();
-    this.astrolabe.position.set(0, 4.15, -1.65);
-    this.astrolabe.scale.setScalar(0.86);
+    this.astrolabe.position.set(0, plinthTopY + outerRadius, -3.55);
     this.scene.add(this.astrolabe);
 
-    // Outer equatorial brushed-gold ring
+    // 1. Grand champagne-gold precision meridian ring
     this.ringOuter = new THREE.Group();
-    const outerMesh = new THREE.Mesh(new THREE.TorusGeometry(6.35, 0.068, 16, 128), this.matTrimGold);
+    const outerMesh = new THREE.Mesh(
+      new THREE.TorusGeometry(outerRadius, this.preset.name === 'low' ? 0.056 : 0.048, tubularSegs, radialSegs),
+      this.matTrimGold
+    );
     this.ringOuter.add(outerMesh);
 
-    // 60 precision instanced horological dial tick marks
-    const tickGeo = new THREE.BoxGeometry(0.038, 0.24, 0.08);
-    const ticks = new THREE.InstancedMesh(tickGeo, this.matTrimGold, 60);
-    for (let i = 0; i < 60; i++) {
-      const a = (i / 60) * Math.PI * 2;
-      const isMajor = i % 5 === 0;
-      const r = isMajor ? 6.08 : 6.18;
+    // Precision watchmaker dial ticks (instanced)
+    const tickCount = this.preset.tickCount;
+    const majorEvery = tickCount / 12;
+    const tickGeo = new THREE.BoxGeometry(0.026, 0.2, 0.04);
+    const ticks = new THREE.InstancedMesh(tickGeo, this.matTrimGold, tickCount);
+    for (let i = 0; i < tickCount; i++) {
+      const a = (i / tickCount) * Math.PI * 2;
+      const isMajor = i % majorEvery === 0;
+      const r = isMajor ? outerRadius - 0.28 : outerRadius - 0.19;
       this.tmpObj.position.set(Math.cos(a) * r, Math.sin(a) * r, 0);
       this.tmpObj.rotation.set(0, 0, a - Math.PI / 2);
-      this.tmpObj.scale.set(isMajor ? 1.5 : 0.85, isMajor ? 1.45 : 0.72, 1);
+      this.tmpObj.scale.set(isMajor ? 1.4 : 0.72, isMajor ? 1.32 : 0.65, 1);
       this.tmpObj.updateMatrix();
       ticks.setMatrixAt(i, this.tmpObj.matrix);
     }
     ticks.instanceMatrix.needsUpdate = true;
     this.ringOuter.add(ticks);
 
-    // 12 glowing jewel bezel nodes
-    const jewelGeo = new THREE.OctahedronGeometry(0.11, 0);
-    const jewelMat = new THREE.MeshBasicMaterial({
-      color: new THREE.Color(0xfff0c4).multiplyScalar(1.9),
+    // 4 Cardinal diamond stars
+    const starGeo = new THREE.OctahedronGeometry(0.105, 0);
+    const starMat = new THREE.MeshBasicMaterial({
+      color: new THREE.Color(0xfff0c8).multiplyScalar(1.55),
     });
-    for (let i = 0; i < 12; i++) {
-      const a = (i / 12) * Math.PI * 2;
-      const jewel = new THREE.Mesh(jewelGeo, jewelMat);
-      jewel.position.set(Math.cos(a) * 6.35, Math.sin(a) * 6.35, 0);
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2;
+      const jewel = new THREE.Mesh(starGeo, starMat);
+      jewel.position.set(Math.cos(a) * outerRadius, Math.sin(a) * outerRadius, 0);
       jewel.rotation.set(0, 0, a);
       this.ringOuter.add(jewel);
     }
-    this.ringOuter.rotation.set(0.28, -0.22, 0);
     this.astrolabe.add(this.ringOuter);
 
-    // Second tilted meridian titanium ring
+    // 2. Single clean dark platinum tilted gimbal ring hovering comfortably ABOVE the plinth!
     this.ringMid = new THREE.Group();
-    const midMesh = new THREE.Mesh(new THREE.TorusGeometry(5.55, 0.042, 12, 120), this.matTrimTitanium);
+    const midMesh = new THREE.Mesh(
+      new THREE.TorusGeometry(4.78, this.preset.name === 'low' ? 0.036 : 0.028, Math.max(8, Math.floor(tubularSegs * 0.75)), radialSegs),
+      this.matTrimPlatinum
+    );
     this.ringMid.add(midMesh);
-    this.ringMid.rotation.set(Math.PI * 0.36, 0.42, 0.25);
+    this.ringMid.rotation.set(0.32, 0.48, 0.12);
     this.astrolabe.add(this.ringMid);
 
-    // Third delicate diagonal gold ring
-    this.ringInner = new THREE.Group();
-    const innerMesh = new THREE.Mesh(new THREE.TorusGeometry(4.92, 0.024, 12, 110), this.matTrimGold);
-    this.ringInner.add(innerMesh);
-    this.ringInner.rotation.set(-0.45, 0.2, 0.65);
-    this.astrolabe.add(this.ringInner);
-
-    // Orbiting luminous comet orbs on the outer & mid rings
+    // Two graceful orbiting comet pearls on outer ring
     this.cometOrbs = [];
-    const orbGeo = new THREE.SphereGeometry(0.11, 16, 16);
+    const orbGeo = new THREE.SphereGeometry(0.085, 16, 16);
     const orbSpecs = [
-      { radius: 6.35, speed: 0.55, phase: 0, tilt: [0.28, -0.22], color: 0xfff3cb },
-      { radius: 6.35, speed: 0.55, phase: Math.PI, tilt: [0.28, -0.22], color: 0x92ddff },
-      { radius: 5.55, speed: -0.78, phase: 1.2, tilt: [Math.PI * 0.36, 0.42], color: 0xffb3cb },
-      { radius: 4.92, speed: 1.05, phase: 2.5, tilt: [-0.45, 0.2], color: 0xffe49e },
+      { radius: outerRadius, speed: 0.28, phase: 0.6, color: 0xfff0c4 },
+      { radius: outerRadius, speed: 0.28, phase: 0.6 + Math.PI, color: 0x9cd8ff },
     ];
     for (const s of orbSpecs) {
       const mat = new THREE.MeshBasicMaterial({
-        color: new THREE.Color(s.color).multiplyScalar(2.4),
+        color: new THREE.Color(s.color).multiplyScalar(1.75),
       });
       const mesh = new THREE.Mesh(orbGeo, mat);
-      const pivot = new THREE.Group();
-      pivot.rotation.set(s.tilt[0], s.tilt[1], 0);
-      pivot.add(mesh);
-      this.astrolabe.add(pivot);
-      this.cometOrbs.push({ mesh, pivot, ...s });
+      this.astrolabe.add(mesh);
+      this.cometOrbs.push({ mesh, ...s });
     }
 
-    // Subtle floating sculpted iridescent diamond prism behind the sculpture center
-    const crystalGeo = new THREE.OctahedronGeometry(1.18, 0);
+    // Subtle faceted smoky sapphire diamond medallion centered behind the sculpture gap
+    const crystalGeo = new THREE.OctahedronGeometry(0.88, 0);
     this.crystalMat = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color(0xcff0ff),
-      metalness: 0.38,
+      color: new THREE.Color(0xcde8ff),
+      metalness: 0.45,
       roughness: 0.06,
       transparent: true,
-      opacity: 0.56,
+      opacity: 0.32,
       clearcoat: 1.0,
       clearcoatRoughness: 0.04,
-      iridescence: 1.0,
-      iridescenceIOR: 1.45,
-      emissive: new THREE.Color(0x6b4b22),
-      emissiveIntensity: 0.32,
-      envMapIntensity: 2.2,
+      emissive: new THREE.Color(0x4c3416),
+      emissiveIntensity: 0.16,
+      envMapIntensity: 1.85,
       side: THREE.DoubleSide,
     });
     this.crystalCore = new THREE.Mesh(crystalGeo, this.crystalMat);
-    this.crystalCore.position.set(0, 0, -1.85);
-    this.crystalCore.scale.set(0.95, 1.38, 0.95);
+    this.crystalCore.position.set(0, -1.58, -0.7);
+    this.crystalCore.scale.set(0.92, 1.38, 0.92);
     this.astrolabe.add(this.crystalCore);
 
-    // Sculpted obsidian-and-gold low ceremonial pedestal ring hovering just above the sea
-    const baseRing = new THREE.Mesh(new THREE.TorusGeometry(4.4, 0.05, 16, 96), this.matTrimGold);
-    baseRing.rotation.x = Math.PI / 2;
-    baseRing.position.set(0, 0.28, 0);
-    this.scene.add(baseRing);
-
-    this.baseHaloMat = new THREE.MeshBasicMaterial({
-      color: new THREE.Color(0xffd785).multiplyScalar(1.35),
-      transparent: true,
-      opacity: 0.35,
-      blending: THREE.AdditiveBlending,
-      side: THREE.DoubleSide,
-      depthWrite: false,
-    });
-    const baseGlow = new THREE.Mesh(new THREE.RingGeometry(4.15, 4.75, 96), this.baseHaloMat);
-    baseGlow.rotation.x = -Math.PI / 2;
-    baseGlow.position.set(0, 0.08, 0);
-    this.scene.add(baseGlow);
-  }
-
-  _buildRibbons() {
-    this.ribbonsGroup = new THREE.Group();
-    this.ribbonsGroup.position.set(0, 4.15, -1.2);
-    this.scene.add(this.ribbonsGroup);
-
-    const ribbonConfigs = [
-      { radius: 7.4, amp: 0.95, lobes: 3, tube: 0.013, color: 0xf0be66, tiltX: 0.18, tiltZ: 0.08 },
-      { radius: 8.1, amp: 1.25, lobes: 4, tube: 0.011, color: 0x6ac8ff, tiltX: -0.22, tiltZ: -0.14 },
-      { radius: 6.9, amp: 0.72, lobes: 5, tube: 0.010, color: 0xf58ab0, tiltX: 0.32, tiltZ: -0.18 },
-    ];
-
-    this.ribbons = [];
-    for (const cfg of ribbonConfigs) {
-      const pts = [];
-      const steps = 96;
-      for (let i = 0; i < steps; i++) {
-        const a = (i / steps) * Math.PI * 2;
-        const r = cfg.radius + Math.sin(a * cfg.lobes) * 0.42;
-        const y = Math.cos(a * (cfg.lobes - 1)) * cfg.amp;
-        pts.push(new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r * 0.55));
-      }
-      const curve = new THREE.CatmullRomCurve3(pts, true);
-      const geo = new THREE.TubeGeometry(curve, 128, cfg.tube, 6, true);
-      const mat = new THREE.MeshBasicMaterial({
-        color: new THREE.Color(cfg.color).multiplyScalar(0.85),
-        transparent: true,
-        opacity: 0.2,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-      });
-      const mesh = new THREE.Mesh(geo, mat);
-      mesh.rotation.set(cfg.tiltX, 0, cfg.tiltZ);
-      this.ribbonsGroup.add(mesh);
-      this.ribbons.push({ mesh, mat, baseOpacity: 0.48 });
-    }
+    // Minimalist bronze mounting collar seated precisely where the grand ring meets the dais
+    const socket = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.28, 0.38, 0.14, 24),
+      this.matTrimGold
+    );
+    socket.position.set(0, plinthTopY + 0.03, -3.55);
+    this.scene.add(socket);
   }
 
   _buildSkyLanterns() {
-    const geo = new THREE.CylinderGeometry(0.18, 0.13, 0.38, 10, 1, false);
+    // Distant serene horizon lanterns framing the left & right flanks only
+    const count = this.preset.lanternCount;
+    const geo = new THREE.CylinderGeometry(0.16, 0.11, 0.34, 8, 1, false);
     const mat = new THREE.MeshBasicMaterial({
-      color: new THREE.Color(0xffb562).multiplyScalar(1.65),
+      color: new THREE.Color(0xffb45c).multiplyScalar(1.38),
       transparent: true,
-      opacity: 0.9,
+      opacity: 0.8,
     });
-    this.lanterns = new THREE.InstancedMesh(geo, mat, LANTERN_COUNT);
+    this.lanterns = new THREE.InstancedMesh(geo, mat, count);
     this.lanternData = [];
 
-    for (let i = 0; i < LANTERN_COUNT; i++) {
-      const angle = Math.PI * 0.1 + Math.random() * Math.PI * 0.8;
-      const dist = 24 + Math.random() * 44;
+    for (let i = 0; i < count; i++) {
+      const side = i % 2 === 0 ? -1 : 1;
       this.lanternData.push({
-        x: Math.cos(angle) * dist * (Math.random() < 0.5 ? 1 : -1) * 0.9,
-        y: 1.5 + Math.random() * 28,
-        z: -16 - Math.sin(angle) * dist * 0.85,
-        speed: 0.28 + Math.random() * 0.45,
+        x: side * (13 + Math.random() * 26),
+        y: 1.5 + Math.random() * 22,
+        z: -28 - Math.random() * 34,
+        speed: 0.2 + Math.random() * 0.32,
         swayPhase: Math.random() * Math.PI * 2,
-        swayAmp: 0.4 + Math.random() * 0.7,
-        scale: 0.65 + Math.random() * 1.15,
+        swayAmp: 0.3 + Math.random() * 0.55,
+        scale: 0.6 + Math.random() * 0.85,
       });
     }
     this.scene.add(this.lanterns);
   }
 
   _buildStardust() {
-    const positions = new Float32Array(DUST_COUNT * 3);
-    const sizes = new Float32Array(DUST_COUNT);
-    const phases = new Float32Array(DUST_COUNT);
-    const colors = new Float32Array(DUST_COUNT * 3);
+    // Sparse micro-glints orbiting softly OUTSIDE the central monolith corridor
+    const count = this.preset.dustCount;
+    const positions = new Float32Array(count * 3);
+    const sizes = new Float32Array(count);
+    const phases = new Float32Array(count);
+    const colors = new Float32Array(count * 3);
 
     this.dustBase = [];
-    const hues = [new THREE.Color(0xffe6ad), new THREE.Color(0xffc9da), new THREE.Color(0xa6e1ff)];
+    const hues = [new THREE.Color(0xffe6ad), new THREE.Color(0xd2eaff), new THREE.Color(0xffd0df)];
 
-    for (let i = 0; i < DUST_COUNT; i++) {
-      const r = 3.2 + Math.random() * 15;
+    for (let i = 0; i < count; i++) {
+      const r = 8.2 + Math.random() * 14;
       const a = Math.random() * Math.PI * 2;
-      const y = 0.4 + Math.random() * 11;
-      const x = Math.cos(a) * r;
-      const z = Math.sin(a) * r * 0.85;
-      positions[i * 3] = x;
+      const y = 1.0 + Math.random() * 11.5;
+      positions[i * 3] = Math.cos(a) * r;
       positions[i * 3 + 1] = y;
-      positions[i * 3 + 2] = z;
-      sizes[i] = 0.65 + Math.random() * 1.35;
+      positions[i * 3 + 2] = Math.sin(a) * r * 0.72 - 2.0;
+      sizes[i] = 0.5 + Math.random() * 0.85;
       phases[i] = Math.random() * 10;
 
       const c = hues[i % hues.length];
       colors[i * 3] = c.r;
       colors[i * 3 + 1] = c.g;
       colors[i * 3 + 2] = c.b;
-      this.dustBase.push({ r, a, y, speed: 0.04 + Math.random() * 0.12 });
+      this.dustBase.push({ r, a, y, speed: 0.03 + Math.random() * 0.08 });
     }
 
     const geo = new THREE.BufferGeometry();
@@ -622,30 +714,31 @@ export class NewYearScene {
     geo.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
     geo.setAttribute('aColor', new THREE.BufferAttribute(colors, 3));
 
-    this.dustMat = createStarMaterial();
+    this.dustMat = createStarMaterial(115.0);
+    this.dustMat.uniforms.uPixelRatio.value = this.dpr;
     this.dust = new THREE.Points(geo, this.dustMat);
     this.scene.add(this.dust);
   }
 
   _buildShards() {
-    // 1,400 faceted champagne-gold & bronze shards that explode out of "2026" at midnight
-    const shardGeo = new THREE.TetrahedronGeometry(0.16, 0);
-    this.shardMat = new THREE.MeshPhysicalMaterial({
+    const count = this.preset.shardCount;
+    const shardGeo = new THREE.TetrahedronGeometry(0.14, 0);
+    this.shardMat = new THREE.MeshStandardMaterial({
       color: 0xffffff,
-      metalness: 0.96,
-      roughness: 0.14,
-      emissive: new THREE.Color(0x9b6b28),
-      emissiveIntensity: 0.55,
-      envMapIntensity: 1.9,
+      metalness: 0.94,
+      roughness: 0.16,
+      emissive: new THREE.Color(0x8a5e22),
+      emissiveIntensity: 0.4,
+      envMapIntensity: 1.6,
       transparent: true,
       opacity: 0,
     });
-    this.shards = new THREE.InstancedMesh(shardGeo, this.shardMat, SHARD_COUNT);
+    this.shards = new THREE.InstancedMesh(shardGeo, this.shardMat, count);
     this.shards.visible = false;
 
     const palette = [0xfff0c4, 0xe8bc6b, 0xc9925c, 0xffc6d6, 0xa8e0ff];
     this.shardData = [];
-    for (let i = 0; i < SHARD_COUNT; i++) {
+    for (let i = 0; i < count; i++) {
       this.tmpColor.setHex(palette[i % palette.length]);
       this.shards.setColorAt(i, this.tmpColor);
       this.shardData.push({
@@ -658,10 +751,10 @@ export class NewYearScene {
         rx: Math.random() * Math.PI,
         ry: Math.random() * Math.PI,
         rz: Math.random() * Math.PI,
-        vrx: (Math.random() - 0.5) * 9,
-        vry: (Math.random() - 0.5) * 9,
-        vrz: (Math.random() - 0.5) * 9,
-        scale: 0.45 + Math.random() * 1.15,
+        vrx: (Math.random() - 0.5) * 8,
+        vry: (Math.random() - 0.5) * 8,
+        vrz: (Math.random() - 0.5) * 8,
+        scale: 0.45 + Math.random() * 1.0,
       });
     }
     this.shards.instanceColor.needsUpdate = true;
@@ -669,38 +762,43 @@ export class NewYearScene {
   }
 
   _buildConfetti() {
-    const geo = new THREE.PlaneGeometry(0.19, 0.085);
+    // Ultra-delicate metallic foil slivers drifting along the LEFT & RIGHT curtains (clean center!)
+    const count = this.preset.confettiCount;
+    const geo = new THREE.PlaneGeometry(0.15, 0.042);
     this.confettiMat = new THREE.MeshStandardMaterial({
       color: 0xffffff,
-      metalness: 0.88,
-      roughness: 0.22,
-      emissive: new THREE.Color(0x3a2a12),
-      emissiveIntensity: 0.28,
+      metalness: 0.9,
+      roughness: 0.2,
+      emissive: new THREE.Color(0x3a2a10),
+      emissiveIntensity: 0.24,
       side: THREE.DoubleSide,
       transparent: true,
       opacity: 0,
     });
-    this.confetti = new THREE.InstancedMesh(geo, this.confettiMat, CONFETTI_COUNT);
+    this.confetti = new THREE.InstancedMesh(geo, this.confettiMat, count);
     this.confetti.visible = false;
 
-    const palette = [0xfff2c9, 0xf2c162, 0xffa6bd, 0x87dbff, 0xd8b3ff, 0xffffff];
+    const palette = [0xfff2c9, 0xecc068, 0xf2b3c5, 0xaadfff, 0xf5f5f5];
     this.confettiData = [];
-    for (let i = 0; i < CONFETTI_COUNT; i++) {
+    for (let i = 0; i < count; i++) {
+      const side = i % 2 === 0 ? -1 : 1;
+      const x = side * (5.2 + Math.random() * 14.5);
       this.tmpColor.setHex(palette[i % palette.length]);
       this.confetti.setColorAt(i, this.tmpColor);
       this.confettiData.push({
-        x: (Math.random() - 0.5) * 28,
-        y: 4 + Math.random() * 18,
-        z: (Math.random() - 0.5) * 16 - 2,
-        vy: -(0.85 + Math.random() * 1.15),
+        x,
+        side,
+        y: 3 + Math.random() * 18,
+        z: (Math.random() - 0.5) * 14 - 2.5,
+        vy: -(0.7 + Math.random() * 0.95),
         swayPhase: Math.random() * Math.PI * 2,
-        swayFreq: 1.2 + Math.random() * 1.6,
-        swayAmp: 0.6 + Math.random() * 1.4,
+        swayFreq: 1.0 + Math.random() * 1.3,
+        swayAmp: 0.45 + Math.random() * 0.95,
         rotX: Math.random() * Math.PI,
         rotY: Math.random() * Math.PI,
-        rotSpeedX: (Math.random() - 0.5) * 4.5,
-        rotSpeedY: (Math.random() - 0.5) * 4.5,
-        scale: 0.7 + Math.random() * 0.9,
+        rotSpeedX: (Math.random() - 0.5) * 4.2,
+        rotSpeedY: (Math.random() - 0.5) * 4.2,
+        scale: 0.75 + Math.random() * 0.7,
       });
     }
     this.confetti.instanceColor.needsUpdate = true;
@@ -710,11 +808,17 @@ export class NewYearScene {
   async loadTypography() {
     let font = null;
     try {
-      const loader = new TTFLoader();
-      const json = await loader.loadAsync(FONT_URL);
-      font = new Font(json);
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), this.preset.fontTimeoutMs);
+      const res = await fetch(FONT_URL, { signal: controller.signal, mode: 'cors' });
+      clearTimeout(timeout);
+      if (res.ok) {
+        const buffer = await res.arrayBuffer();
+        const ttfLoader = new TTFLoader();
+        font = new Font(ttfLoader.parse(buffer));
+      }
     } catch (err) {
-      console.warn('Display TTF font failed to load; using geometric fallback sculpture.', err);
+      console.warn('Display TTF font fetch timed out or failed; using fallback sculpture.', err);
     }
 
     if (font) {
@@ -725,14 +829,13 @@ export class NewYearScene {
       this._buildFallbackYear(this.group2027, this.mat2027, this.digits2027);
     }
 
-    // Store initial positions for final-countdown tremor
     this.glyphOrigins2026 = this.digits2026.map((m) => m.position.clone());
   }
 
   _buildYearDigits(font, text, group, material, targetList) {
-    const size = 2.65;
-    const depth = 0.62;
-    const letterSpacing = 0.34;
+    const size = 2.68;
+    const depth = 0.64;
+    const letterSpacing = 0.36;
     const chars = Array.from(text);
     const meshes = [];
     const widths = [];
@@ -742,11 +845,11 @@ export class NewYearScene {
         font,
         size,
         depth,
-        curveSegments: 16,
+        curveSegments: this.preset.textCurveSegments,
         bevelEnabled: true,
-        bevelThickness: 0.14,
+        bevelThickness: 0.145,
         bevelSize: 0.068,
-        bevelSegments: 8,
+        bevelSegments: this.preset.textBevelSegments,
       });
       geo.computeBoundingBox();
       const bb = geo.boundingBox;
@@ -772,9 +875,8 @@ export class NewYearScene {
   }
 
   _buildFallbackYear(group, material, targetList) {
-    // Sleek sculptural monument bars if offline/blocked from font CDN
     for (let i = 0; i < 4; i++) {
-      const mesh = new THREE.Mesh(new THREE.TorusKnotGeometry(0.65, 0.16, 96, 16), material);
+      const mesh = new THREE.Mesh(new THREE.TorusKnotGeometry(0.62, 0.14, 64, 12), material);
       mesh.position.set((i - 1.5) * 2.1, 0, 0);
       group.add(mesh);
       targetList.push(mesh);
@@ -787,50 +889,46 @@ export class NewYearScene {
     this.shardsActive = true;
     this.shardsTime = 0;
 
-    // Scatter shards evenly across the 2026 silhouette volume
-    for (let i = 0; i < SHARD_COUNT; i++) {
+    for (let i = 0; i < this.shardData.length; i++) {
       const d = this.shardData[i];
       const digitSlot = i % 4;
-      const baseX = (digitSlot - 1.5) * 2.15 + (Math.random() - 0.5) * 1.4;
-      const baseY = 4.15 + (Math.random() - 0.5) * 2.65;
-      const baseZ = (Math.random() - 0.5) * 0.8;
+      d.x = (digitSlot - 1.5) * 2.15 + (Math.random() - 0.5) * 1.35;
+      d.y = 4.0 + (Math.random() - 0.5) * 2.55;
+      d.z = 0.25 + (Math.random() - 0.5) * 0.7;
 
-      d.x = baseX;
-      d.y = baseY;
-      d.z = baseZ;
-
-      const angle = Math.atan2(baseY - 4.15, baseX) + (Math.random() - 0.5) * 0.9;
-      const speed = 4.5 + Math.random() * 11.5;
-      d.vx = Math.cos(angle) * speed + (Math.random() - 0.5) * 3;
-      d.vy = Math.sin(angle) * speed + 2.8 + Math.random() * 5.2;
-      d.vz = (Math.random() - 0.35) * 12.5;
+      const angle = Math.atan2(d.y - 4.0, d.x) + (Math.random() - 0.5) * 0.85;
+      const speed = 4.5 + Math.random() * 11.0;
+      d.vx = Math.cos(angle) * speed + (Math.random() - 0.5) * 2.6;
+      d.vy = Math.sin(angle) * speed + 2.6 + Math.random() * 4.8;
+      d.vz = (Math.random() - 0.35) * 11.0;
     }
   }
 
   setInstantMode(mode) {
     if (mode === '2027') {
       this.fxState.celebration = 1;
-      this.fxState.haloIntensity = 0.36;
-      this.fxState.ringSpeed = 1.35;
-      this.fxState.bloomStrength = 0.42;
+      this.fxState.haloIntensity = 0.3;
+      this.fxState.ringSpeed = 1.25;
+      this.fxState.bloomStrength = this.preset.bloomStrength * 1.12;
       this.fxState.tension = 0;
       this.fxState.surge = 0;
       this.group2026.visible = false;
       this.group2027.visible = true;
       this.group2027.scale.setScalar(1);
-      this.group2027.position.y = 0;
+      this.group2027.position.set(0, 0, 0);
+      this.group2027.rotation.set(0, 0, 0);
       this.mat2027.opacity = 1;
       this.shards.visible = false;
       this.shardsActive = false;
       this.confetti.visible = true;
-      this.confettiActive = 0.78;
-      this.confettiMat.opacity = 0.78;
+      this.confettiActive = 0.72;
+      this.confettiMat.opacity = 0.72;
       this.fireworks.setMode('celebration');
     } else {
       this.fxState.celebration = 0;
-      this.fxState.haloIntensity = 0.22;
-      this.fxState.ringSpeed = 0.9;
-      this.fxState.bloomStrength = 0.32;
+      this.fxState.haloIntensity = 0.2;
+      this.fxState.ringSpeed = 0.85;
+      this.fxState.bloomStrength = this.preset.bloomStrength;
       this.fxState.tension = 0;
       this.fxState.surge = 0;
       this.group2026.visible = true;
@@ -856,16 +954,13 @@ export class NewYearScene {
     const ndcY = -(clientY / this.height) * 2 + 1;
     this.raycaster.setFromCamera(new THREE.Vector2(ndcX, ndcY), this.camera);
     const hit = new THREE.Vector3();
-    const ok = this.raycaster.ray.intersectPlane(this.skyPlane, hit);
-    if (!ok) return;
+    if (!this.raycaster.ray.intersectPlane(this.skyPlane, hit)) return;
 
-    const clampedX = Math.max(-24, Math.min(24, hit.x));
-    const clampedY = Math.max(6.5, Math.min(22, hit.y));
     this.fireworks.launchRocket({
-      targetX: clampedX,
-      targetY: clampedY,
-      targetZ: -13 - Math.random() * 6,
-      scale: 0.95 + Math.random() * 0.4,
+      targetX: Math.max(-24, Math.min(24, hit.x)),
+      targetY: Math.max(8.5, Math.min(23, hit.y)),
+      targetZ: -17 - Math.random() * 6,
+      scale: 0.95 + Math.random() * 0.35,
     });
   }
 
@@ -873,14 +968,23 @@ export class NewYearScene {
     this._onResize = () => {
       this.width = window.innerWidth;
       this.height = window.innerHeight;
-      this.dpr = Math.min(window.devicePixelRatio, 2);
+      this.dpr = Math.min(window.devicePixelRatio || 1, this.preset.dprCap);
       this.camera.aspect = this.width / this.height;
       this.camera.updateProjectionMatrix();
       this.renderer.setSize(this.width, this.height);
       this.renderer.setPixelRatio(this.dpr);
-      this.composer.setSize(this.width, this.height);
-      this.composer.setPixelRatio(this.dpr);
-      this.bloomPass.setSize(this.width, this.height);
+
+      if (this.composer) {
+        this.composer.setPixelRatio(this.dpr);
+        this.composer.setSize(this.width, this.height);
+        this.bloomPass.setSize(this.width, this.height);
+        if (this.smaaPass) {
+          this.smaaPass.setSize(this.width * this.dpr, this.height * this.dpr);
+        }
+      }
+
+      this.starMat.uniforms.uPixelRatio.value = this.dpr;
+      this.dustMat.uniforms.uPixelRatio.value = this.dpr;
       this.fireworks.setPixelRatio(this.dpr);
     };
 
@@ -922,15 +1026,22 @@ export class NewYearScene {
 
       this.elapsed += dt;
       this._update(dt, this.elapsed);
-      this.composer.render();
+
+      if (this.composer) {
+        this.composer.render();
+      } else {
+        this.renderer.render(this.scene, this.camera);
+      }
     };
     tick();
   }
 
   _update(dt, t) {
-    // Sync animated shader uniforms from GSAP fxState
     const fx = this.fxState;
-    this.bloomPass.strength = fx.bloomStrength;
+    if (this.bloomPass) {
+      this.bloomPass.strength = fx.bloomStrength;
+    }
+
     this.skyMat.uniforms.uTime.value = t;
     this.skyMat.uniforms.uCelebration.value = fx.celebration;
     this.skyMat.uniforms.uSurge.value = fx.surge;
@@ -939,101 +1050,100 @@ export class NewYearScene {
     this.haloMat.uniforms.uTime.value = t;
     this.haloMat.uniforms.uIntensity.value = fx.haloIntensity;
 
-    const seaUniforms = this.mirrorSea.material.uniforms;
-    seaUniforms.uTime.value = t;
-    seaUniforms.uCelebration.value = fx.celebration;
-    seaUniforms.uShockRadius.value = fx.shockRadius;
-    seaUniforms.uShockStrength.value = fx.shockStrength;
-    seaUniforms.uRippleBoost.value = fx.rippleBoost;
+    if (this.isRealReflector) {
+      const seaUniforms = this.mirrorSea.material.uniforms;
+      seaUniforms.uTime.value = t;
+      seaUniforms.uCelebration.value = fx.celebration;
+      seaUniforms.uShockRadius.value = fx.shockRadius;
+      seaUniforms.uShockStrength.value = fx.shockStrength;
+      seaUniforms.uRippleBoost.value = fx.rippleBoost;
+    } else if (this.fastSeaMat) {
+      this.fastSeaMat.uniforms.uTime.value = t;
+      this.fastSeaMat.uniforms.uCelebration.value = fx.celebration;
+      this.fastSeaMat.uniforms.uShockRadius.value = fx.shockRadius;
+      this.fastSeaMat.uniforms.uShockStrength.value = fx.shockStrength;
+      this.fastSeaMat.uniforms.uFlashIntensity.value = this.fireworks.lastFlashIntensity;
+      this.fastSeaMat.uniforms.uFlashColor.value.copy(this.fireworks.lastFlashColor);
+    }
 
-    // Gentle floating hero sculpture + subtle final-10s tremor
-    this.heroGroup.position.y = 4.15 + Math.sin(t * 0.72) * 0.16;
-    this.heroGroup.rotation.y = Math.sin(t * 0.28) * 0.06 + this.pointer.x * 0.065;
+    // Poised, calm monument float + subtle parallax
+    this.heroGroup.position.y = 4.0 + Math.sin(t * 0.65) * 0.12;
+    this.heroGroup.rotation.y = Math.sin(t * 0.22) * 0.045 + this.pointer.x * 0.055;
+
+    // Gentle liquid watchmaker specular sweep across beveled digits (tasteful peak)
+    this.sweepLightA.position.x = Math.sin(t * 0.42) * 7.8;
+    this.sweepLightA.position.y = 4.9 + Math.cos(t * 0.34) * 1.1;
+    this.sweepLightA.intensity = 4.8 + fx.celebration * 1.4 + fx.surge * 8.5;
+
+    this.sweepLightB.position.x = -Math.sin(t * 0.31) * 7.2;
+    this.sweepLightB.position.y = 2.8 + Math.sin(t * 0.26) * 0.8;
 
     if (fx.tension > 0.01 && this.group2026.visible) {
       this.digits2026.forEach((mesh, idx) => {
         const origin = this.glyphOrigins2026[idx];
         if (!origin) return;
-        const j = fx.tension * 0.085;
+        const j = fx.tension * 0.08;
         mesh.position.set(
           origin.x + Math.sin(t * 28 + idx * 1.9) * j,
           origin.y + Math.cos(t * 24 + idx * 2.7) * j * 0.8,
-          origin.z + Math.sin(t * 20 + idx * 1.3) * j * 0.5
+          origin.z + Math.sin(t * 20 + idx * 1.3) * j * 0.45
         );
       });
-      this.mat2026.emissiveIntensity = 0.16 + fx.tension * 0.85;
+      this.mat2026.emissiveIntensity = 0.14 + fx.tension * 0.72;
     } else {
-      this.mat2026.emissiveIntensity = 0.16;
+      this.mat2026.emissiveIntensity = 0.14;
       if (this.glyphOrigins2026.length === this.digits2026.length) {
-        this.digits2026.forEach((mesh, idx) => {
-          mesh.position.copy(this.glyphOrigins2026[idx]);
-        });
+        this.digits2026.forEach((mesh, idx) => mesh.position.copy(this.glyphOrigins2026[idx]));
       }
     }
 
-    // Subtle gleaming light pulse on 2027 numerals (zero hotspot blowout)
-    this.mat2027.emissiveIntensity = 0.18 + Math.sin(t * 1.45) * 0.04 + fx.surge * 0.45;
-    this.corePoint.position.x = Math.sin(t * 0.65) * 5.2;
-    this.corePoint.position.y = 4.6 + Math.cos(t * 0.5) * 1.1;
-    this.corePoint.intensity = 6.2 + fx.celebration * 2.4 + fx.surge * 10;
+    this.mat2027.emissiveIntensity = 0.15 + Math.sin(t * 1.2) * 0.03 + fx.surge * 0.45;
+    this.baseHaloMat.opacity = 0.11 + fx.celebration * 0.09 + fx.surge * 0.25;
 
-    // Celestial astrolabe counter-rotation
+    // Serene precision watch-movement astrolabe rotation (strictly behind sculpture!)
     const rs = fx.ringSpeed;
-    this.ringOuter.rotation.z += dt * 0.085 * rs;
-    this.ringMid.rotation.y += dt * 0.16 * rs;
-    this.ringMid.rotation.x = Math.PI * 0.36 + Math.sin(t * 0.25) * 0.14;
-    this.ringInner.rotation.z -= dt * 0.22 * rs;
-    this.ringInner.rotation.y -= dt * 0.11 * rs;
-    this.crystalCore.rotation.y += dt * 0.42 * rs;
-    this.crystalCore.rotation.x = Math.sin(t * 0.5) * 0.22;
-    this.crystalMat.emissiveIntensity = 0.28 + fx.celebration * 0.4 + fx.surge * 1.1;
-    this.baseHaloMat.opacity = 0.16 + fx.celebration * 0.14 + fx.surge * 0.32;
+    this.ringOuter.rotation.z += dt * 0.045 * rs;
+    this.ringMid.rotation.y += dt * 0.11 * rs;
+    this.ringMid.rotation.x = 0.32 + Math.sin(t * 0.2) * 0.08;
+    this.crystalCore.rotation.y += dt * 0.32 * rs;
+    this.crystalMat.emissiveIntensity = 0.18 + fx.celebration * 0.28 + fx.surge * 0.65;
 
     for (const orb of this.cometOrbs) {
       const a = t * orb.speed * rs + orb.phase;
       orb.mesh.position.set(Math.cos(a) * orb.radius, Math.sin(a) * orb.radius, 0);
     }
 
-    // Orbiting energy ribbons (subtle luxury framing)
-    this.ribbons.forEach((r, idx) => {
-      r.mesh.rotation.y += dt * (0.14 + idx * 0.05) * (idx % 2 === 0 ? 1 : -1) * rs;
-      r.mesh.rotation.z += dt * 0.03 * (idx % 2 === 0 ? 1 : -1);
-      r.mat.opacity = 0.14 + fx.celebration * 0.12 + fx.tension * 0.18 + fx.surge * 0.25;
-    });
-
-    // Slowly ascending warm sky lanterns
-    for (let i = 0; i < LANTERN_COUNT; i++) {
+    // Distant flank sky lanterns
+    for (let i = 0; i < this.lanternData.length; i++) {
       const l = this.lanternData[i];
       l.y += l.speed * dt;
-      if (l.y > 30) {
-        l.y = 0.8 + Math.random() * 2;
-      }
-      const sway = Math.sin(t * 0.65 + l.swayPhase) * l.swayAmp;
+      if (l.y > 26) l.y = 1.0 + Math.random() * 1.5;
+      const sway = Math.sin(t * 0.55 + l.swayPhase) * l.swayAmp;
       this.tmpObj.position.set(l.x + sway, l.y, l.z);
-      this.tmpObj.rotation.set(0, t * 0.2 + l.swayPhase, sway * 0.06);
+      this.tmpObj.rotation.set(0, t * 0.15 + l.swayPhase, sway * 0.05);
       this.tmpObj.scale.setScalar(l.scale);
       this.tmpObj.updateMatrix();
       this.lanterns.setMatrixAt(i, this.tmpObj.matrix);
     }
     this.lanterns.instanceMatrix.needsUpdate = true;
 
-    // Drifting ambient stardust
+    // Peripheral stardust motes
     const dustPos = this.dust.geometry.attributes.position.array;
-    for (let i = 0; i < DUST_COUNT; i++) {
+    for (let i = 0; i < this.dustBase.length; i++) {
       const b = this.dustBase[i];
-      const ang = b.a + t * b.speed * (1 + fx.tension * 2.2);
-      const rad = b.r * (1 - fx.tension * 0.28);
+      const ang = b.a + t * b.speed * (1 + fx.tension * 1.8);
+      const rad = b.r * (1 - fx.tension * 0.18);
       dustPos[i * 3] = Math.cos(ang) * rad;
-      dustPos[i * 3 + 1] = b.y + Math.sin(t * 0.6 + i) * 0.32;
-      dustPos[i * 3 + 2] = Math.sin(ang) * rad * 0.85;
+      dustPos[i * 3 + 1] = b.y + Math.sin(t * 0.55 + i) * 0.25;
+      dustPos[i * 3 + 2] = Math.sin(ang) * rad * 0.72 - 2.0;
     }
     this.dust.geometry.attributes.position.needsUpdate = true;
 
-    // Exploding 2026 metallic shards physics
+    // Midnight shatter shards physics
     if (this.shardsActive) {
       this.shardsTime += dt;
       const g = -11.5;
-      for (let i = 0; i < SHARD_COUNT; i++) {
+      for (let i = 0; i < this.shardData.length; i++) {
         const d = this.shardData[i];
         d.vy += g * dt;
         const drag = Math.exp(-0.55 * dt);
@@ -1044,10 +1154,9 @@ export class NewYearScene {
         d.y += d.vy * dt;
         d.z += d.vz * dt;
 
-        // Bounce off mirror sea
         if (d.y < 0.08) {
           d.y = 0.08;
-          d.vy *= -0.34;
+          d.vy *= -0.32;
           d.vx *= 0.72;
           d.vz *= 0.72;
         }
@@ -1070,19 +1179,19 @@ export class NewYearScene {
       }
     }
 
-    // Cascading 3D foil confetti in 2027 mode
+    // Peripheral champagne foil confetti slivers (center sculpture corridor stays pristine!)
     if (this.confettiActive > 0.01) {
       this.confetti.visible = true;
-      for (let i = 0; i < CONFETTI_COUNT; i++) {
+      for (let i = 0; i < this.confettiData.length; i++) {
         const c = this.confettiData[i];
         c.y += c.vy * dt;
         if (c.y < 0.15) {
           c.y = 17 + Math.random() * 5;
-          c.x = (Math.random() - 0.5) * 28;
-          c.z = (Math.random() - 0.5) * 16 - 2;
+          c.x = c.side * (5.2 + Math.random() * 14.5);
+          c.z = (Math.random() - 0.5) * 14 - 2.5;
         }
         const swayX = Math.sin(t * c.swayFreq + c.swayPhase) * c.swayAmp;
-        const swayZ = Math.cos(t * c.swayFreq * 0.8 + c.swayPhase) * c.swayAmp * 0.5;
+        const swayZ = Math.cos(t * c.swayFreq * 0.8 + c.swayPhase) * c.swayAmp * 0.4;
         c.rotX += c.rotSpeedX * dt;
         c.rotY += c.rotSpeedY * dt;
 
@@ -1093,14 +1202,11 @@ export class NewYearScene {
         this.confetti.setMatrixAt(i, this.tmpObj.matrix);
       }
       this.confetti.instanceMatrix.needsUpdate = true;
-      this.confettiMat.opacity = Math.min(0.78, this.confettiActive * 0.78);
+      this.confettiMat.opacity = Math.min(0.76, this.confettiActive * 0.76);
     }
 
-    // Subtle smoothed pointer parallax
     this.pointer.lerp(this.pointerTarget, Math.min(1, dt * 3.5 + 0.02));
     this.controls.update();
-
-    // Update GPU fireworks
     this.fireworks.update(dt, t);
   }
 
@@ -1111,7 +1217,12 @@ export class NewYearScene {
     this.canvas.removeEventListener('pointerdown', this._onPointerDown);
     this.canvas.removeEventListener('pointerup', this._onPointerUp);
     this.fireworks.dispose();
-    this.mirrorSea.dispose();
+    if (this.isRealReflector && this.mirrorSea.dispose) {
+      this.mirrorSea.dispose();
+    }
+    if (this.composer) {
+      this.composer.dispose();
+    }
     this.controls.dispose();
     this.renderer.dispose();
   }

@@ -1,12 +1,10 @@
-// Application Orchestrator (Layered Separation: Time + Audio + Three.js + GSAP + UI).
-// Drives the live countdown to Jan 1, 2027 00:00:00 local time, the dramatic final
-// 10-second anticipation tightening, the midnight shatter-and-rebirth GSAP timeline,
-// and interactive celebration controls.
+// Application Orchestrator (Quality Tiers + Time + Audio + Three.js + GSAP + HUD).
 
 import gsap from 'gsap';
 import { NewYearClock, pad2 } from './time.js';
 import { CelebrationAudio } from './audio.js';
 import { NewYearScene } from './scene.js';
+import { detectQualityTier, getQualityPreset, saveQualityTier } from './quality.js';
 
 const body = document.body;
 const canvas = document.getElementById('scene-canvas');
@@ -27,8 +25,12 @@ const btnSoundLabel = document.getElementById('btn-sound-label');
 const btnSalvo = document.getElementById('btn-salvo');
 const btnTrigger = document.getElementById('btn-trigger');
 const btnTriggerLabel = document.getElementById('btn-trigger-label');
+const btnQuality = document.getElementById('btn-quality');
+const btnQualityLabel = document.getElementById('btn-quality-label');
 const btnMotion = document.getElementById('btn-motion');
 const btnMotionLabel = document.getElementById('btn-motion-label');
+
+const TIER_ORDER = ['high', 'medium', 'low'];
 
 let activeTimeline = null;
 let currentPhase = 'loading';
@@ -79,52 +81,54 @@ async function init() {
     return;
   }
 
+  const tier = detectQualityTier();
+  const preset = getQualityPreset(tier);
+  body.dataset.quality = preset.name;
+  btnQualityLabel.textContent = preset.label;
+  btnQuality.title = `Graphics: ${preset.label} (click to switch)`;
+
   const clock = new NewYearClock();
   const audio = new CelebrationAudio();
-  const scene = new NewYearScene(canvas, audio);
+  const scene = new NewYearScene(canvas, audio, preset);
 
   await scene.loadTypography();
   scene.start();
 
-  // Gentle localized caption hint
   countdownCaptionEl.textContent = `Until Jan 1, 2027 · ${clock.timeZone.replaceAll('_', ' ')} · New minimal site coming soon`;
 
-  // Choreographed grand entrance
   const initialParts = clock.getParts();
   if (initialParts.isReached) {
     scene.setInstantMode('2027');
     setPhase('2027');
-    // Welcome salvo right on arrival
-    setTimeout(() => scene.fireworks.launchSalvo(6), 450);
+    // Clean, choreographed welcome salvo on flanks
+    setTimeout(() => scene.fireworks.launchSalvo(4), 450);
   } else {
     scene.setInstantMode('2026');
     setPhase('2026');
-    scene.heroGroup.scale.setScalar(0.92);
+    scene.heroGroup.scale.setScalar(0.94);
     gsap.to(scene.heroGroup.scale, {
       x: 1,
       y: 1,
       z: 1,
-      duration: 1.8,
+      duration: 1.5,
       ease: 'power3.out',
     });
   }
 
-  // Trigger the signature Midnight 2026 -> 2027 shatter & rebirth timeline
   function playMidnightTransition() {
     killActiveTimeline();
     setPhase('transition');
     audio.playMidnightChime();
 
-    // Reset shockwaves & 2027 hidden start state
     scene.shockwave.scale.setScalar(0.5);
     scene.shockwaveMat.opacity = 0;
     scene.shockwaveSea.scale.setScalar(0.5);
     scene.shockwaveSeaMat.opacity = 0;
     scene.group2026.visible = true;
     scene.group2027.visible = true;
-    scene.group2027.scale.setScalar(0.32);
-    scene.group2027.position.set(0, -1.8, -3.5);
-    scene.group2027.rotation.set(0, -0.35, 0);
+    scene.group2027.scale.setScalar(0.35);
+    scene.group2027.position.set(0, -1.6, -3.0);
+    scene.group2027.rotation.set(0, -0.28, 0);
     scene.mat2027.opacity = 0;
     scene.fxState.tension = 0;
     scene.confettiActive = 0;
@@ -139,166 +143,126 @@ async function init() {
     });
     activeTimeline = tl;
 
-    // 1. Instant shatter of 2026 into 1,400 tumbling gold/crystal shards!
+    // 1. Clean shatter of 2026 + symmetrical flanking fireworks (strictly clear of header text!)
     tl.add(() => {
       scene.group2026.visible = false;
       scene.triggerShardExplosion();
-      // Hero explosion burst right behind the sculpture + twin flank rockets
-      scene.fireworks.explodeAt(0, 5.2, -4, 'chrysanthemum', null, 1.35);
-      scene.fireworks.explodeAt(-6, 7.2, -9, 'ring', null, 1.15);
-      scene.fireworks.explodeAt(6, 7.2, -9, 'willow', null, 1.15);
+      scene.fireworks.explodeAt(-13.5, 12.2, -16, 'ring', null, 1.1);
+      scene.fireworks.explodeAt(13.5, 12.2, -16, 'willow', null, 1.1);
+      scene.fireworks.explodeAt(-17.5, 14.8, -19, 'chrysanthemum', null, 1.0);
+      scene.fireworks.explodeAt(17.5, 14.8, -19, 'palm', null, 1.0);
     }, 0);
 
-    // 2. Smooth radiant bloom & sky aurora surge (no milky washout or rapid strobing)
+    // 2. Refined surge (zero milky blowout)
     tl.to(
       scene.fxState,
       {
-        surge: 0.78,
-        bloomStrength: 0.68,
-        haloIntensity: 0.72,
-        ringSpeed: 3.1,
-        rippleBoost: 0.9,
-        duration: 0.55,
+        surge: 0.72,
+        bloomStrength: preset.bloomStrength * 1.9,
+        haloIntensity: 0.62,
+        ringSpeed: 2.8,
+        rippleBoost: 0.85,
+        duration: 0.5,
         ease: 'power2.out',
       },
       0
     );
 
-    // 3. Expanding vertical & sea-level shockwave rings
+    // 3. Expanding vertical & sea-level shockwaves
     tl.fromTo(
       scene.shockwave.scale,
       { x: 0.8, y: 0.8, z: 0.8 },
-      { x: 24, y: 24, z: 24, duration: 2.4, ease: 'power3.out' },
+      { x: 24, y: 24, z: 24, duration: 2.3, ease: 'power3.out' },
       0
     );
     tl.fromTo(
       scene.shockwaveMat,
-      { opacity: 0.92 },
-      { opacity: 0, duration: 2.1, ease: 'power2.out' },
+      { opacity: 0.82 },
+      { opacity: 0, duration: 2.0, ease: 'power2.out' },
       0
     );
     tl.fromTo(
       scene.shockwaveSea.scale,
       { x: 1, y: 1, z: 1 },
-      { x: 38, y: 38, z: 38, duration: 2.9, ease: 'power2.out' },
+      { x: 38, y: 38, z: 38, duration: 2.8, ease: 'power2.out' },
       0
     );
     tl.fromTo(
       scene.shockwaveSeaMat,
-      { opacity: 0.85 },
-      { opacity: 0, duration: 2.6, ease: 'power2.out' },
+      { opacity: 0.76 },
+      { opacity: 0, duration: 2.5, ease: 'power2.out' },
       0
     );
     tl.fromTo(
       scene.fxState,
-      { shockRadius: 0.5, shockStrength: 1.15 },
-      { shockRadius: 68, shockStrength: 0, duration: 3.4, ease: 'power2.out' },
+      { shockRadius: 0.5, shockStrength: 1.05 },
+      { shockRadius: 68, shockStrength: 0, duration: 3.3, ease: 'power2.out' },
       0
     );
 
-    // 4. Cinematic camera crane sweep
+    // 4. Subtle majestic camera crane pull-back
     tl.to(
       scene.camera.position,
       {
         x: 0,
-        y: 5.2,
-        z: 26.2,
-        duration: 2.2,
+        y: 5.5,
+        z: 29.8,
+        duration: 2.1,
         ease: 'power2.inOut',
       },
       0
     );
 
-    // 5. Majestic rebirth of 2027 rising out of the stardust
+    // 5. Regal rise of 2027
     tl.to(
       scene.fxState,
-      {
-        celebration: 1,
-        duration: 2.6,
-        ease: 'power2.inOut',
-      },
-      0.25
+      { celebration: 1, duration: 2.4, ease: 'power2.inOut' },
+      0.22
     );
     tl.to(
       scene.group2027.position,
-      {
-        x: 0,
-        y: 0,
-        z: 0,
-        duration: 2.1,
-        ease: 'power4.out',
-      },
-      0.42
+      { x: 0, y: 0, z: 0, duration: 2.0, ease: 'power4.out' },
+      0.4
     );
     tl.to(
       scene.group2027.rotation,
-      {
-        x: 0,
-        y: 0,
-        z: 0,
-        duration: 2.2,
-        ease: 'power3.out',
-      },
-      0.42
+      { x: 0, y: 0, z: 0, duration: 2.1, ease: 'power3.out' },
+      0.4
     );
     tl.to(
       scene.group2027.scale,
-      {
-        x: 1,
-        y: 1,
-        z: 1,
-        duration: 2.0,
-        ease: 'back.out(1.25)',
-      },
-      0.42
+      { x: 1, y: 1, z: 1, duration: 1.9, ease: 'back.out(1.18)' },
+      0.4
     );
     tl.to(
       scene.mat2027,
-      {
-        opacity: 1,
-        duration: 1.35,
-        ease: 'power2.out',
-      },
-      0.48
+      { opacity: 1, duration: 1.25, ease: 'power2.out' },
+      0.46
     );
 
-    // 6. Settle bloom & rings into crisp high-contrast celebration state
+    // 6. Settle into serene high-contrast celebration state
     tl.to(
       scene.fxState,
       {
         surge: 0,
-        bloomStrength: 0.42,
-        haloIntensity: 0.36,
-        ringSpeed: 1.35,
-        rippleBoost: 0.25,
-        duration: 2.4,
+        bloomStrength: preset.bloomStrength * 1.12,
+        haloIntensity: 0.3,
+        ringSpeed: 1.25,
+        rippleBoost: 0.22,
+        duration: 2.2,
         ease: 'power2.inOut',
       },
-      1.35
+      1.3
     );
 
-    // 7. Unleash fluttering metallic confetti & grand fireworks salvos!
-    tl.to(
-      scene,
-      {
-        confettiActive: 0.78,
-        duration: 1.8,
-        ease: 'power2.out',
-      },
-      0.85
-    );
-    tl.add(() => scene.fireworks.launchSalvo(7), 0.75);
-    tl.add(() => scene.fireworks.launchSalvo(6), 2.5);
+    // 7. Gentle peripheral foil confetti + balanced celebration salvo
+    tl.to(scene, { confettiActive: 0.72, duration: 1.6, ease: 'power2.out' }, 0.85);
+    tl.add(() => scene.fireworks.launchSalvo(4), 0.9);
+    tl.add(() => scene.fireworks.launchSalvo(4), 2.8);
     tl.to(
       scene.camera.position,
-      {
-        x: 0,
-        y: 4.35,
-        z: 23.8,
-        duration: 2.6,
-        ease: 'power2.inOut',
-      },
-      2.6
+      { x: 0, y: 4.9, z: 27.8, duration: 2.5, ease: 'power2.inOut' },
+      2.5
     );
   }
 
@@ -307,14 +271,13 @@ async function init() {
     lastCountdownSecond = null;
     scene.setInstantMode('2026');
     setPhase('2026');
-    clock.startSimulation(6); // Fast 6-second theatrical preview before shatter!
+    clock.startSimulation(6);
     updateCountdownUI();
   }
 
   function updateCountdownUI() {
     const parts = clock.getParts();
 
-    // Update glass HUD digits
     const showDays = parts.days > 0;
     unitDaysEl.hidden = !showDays;
     sepDaysEl.hidden = !showDays;
@@ -330,7 +293,6 @@ async function init() {
       return;
     }
 
-    // Final 10 seconds anticipation mode!
     if (parts.totalSeconds <= 10) {
       if (currentPhase !== 'countdown') {
         setPhase('countdown');
@@ -344,18 +306,17 @@ async function init() {
         const tension = (11 - parts.totalSeconds) / 10;
         gsap.to(scene.fxState, {
           tension,
-          ringSpeed: 1 + tension * 2.4,
-          haloIntensity: 0.24 + tension * 0.34,
-          bloomStrength: 0.34 + tension * 0.24,
+          ringSpeed: 1 + tension * 2.1,
+          haloIntensity: 0.22 + tension * 0.3,
+          bloomStrength: preset.bloomStrength + tension * 0.16,
           duration: 0.45,
           ease: 'power2.out',
         });
 
-        // Subtle pulse on the giant countdown digit
         gsap.fromTo(
           finaleNumEl,
-          { scale: 1.24, opacity: 0.95 },
-          { scale: 1.0, opacity: 0.72, duration: 0.65, ease: 'power3.out' }
+          { scale: 1.22, opacity: 0.94 },
+          { scale: 1.0, opacity: 0.7, duration: 0.65, ease: 'power3.out' }
         );
       }
     } else if (currentPhase === 'countdown') {
@@ -364,11 +325,10 @@ async function init() {
     }
   }
 
-  // Run crisp 120ms clock poll so second flips feel instantaneous
   updateCountdownUI();
   clockInterval = window.setInterval(updateCountdownUI, 120);
 
-  // Control buttons
+  // Controls
   btnSound.addEventListener('click', async () => {
     const on = await audio.toggle();
     btnSound.setAttribute('aria-pressed', String(on));
@@ -376,7 +336,7 @@ async function init() {
   });
 
   btnSalvo.addEventListener('click', () => {
-    scene.fireworks.launchSalvo(6);
+    scene.fireworks.launchSalvo(4);
   });
 
   btnTrigger.addEventListener('click', () => {
@@ -386,6 +346,15 @@ async function init() {
     } else if (currentPhase === '2027') {
       replayFrom2026Countdown();
     }
+  });
+
+  btnQuality.addEventListener('click', () => {
+    const nextIdx = (TIER_ORDER.indexOf(preset.name) + 1) % TIER_ORDER.length;
+    const nextTier = TIER_ORDER[nextIdx];
+    saveQualityTier(nextTier);
+    const url = new URL(window.location.href);
+    url.searchParams.set('quality', nextTier);
+    window.location.href = url.toString();
   });
 
   btnMotion.addEventListener('click', () => {
