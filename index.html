@@ -7,7 +7,6 @@
     <meta name="description" content="A sculpted 3D New Year countdown and celebration — Bye Bye 2026, Happy New Year 2027." />
     <title>Bye Bye 2026 — Happy New Year 2027</title>
 
-    <!-- Flatten network waterfall for instant load -->
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -34,7 +33,6 @@
       }
     </script>
 
-    <!-- Parallel module preload -->
     <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.min.js" crossorigin />
     <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/gsap@3.15.1/index.js" crossorigin />
     <link rel="modulepreload" href="./js/main.js" />
@@ -42,6 +40,7 @@
     <link rel="modulepreload" href="./js/scene.js" />
     <link rel="modulepreload" href="./js/shaders.js" />
     <link rel="modulepreload" href="./js/fireworks.js" />
+    <link rel="modulepreload" href="./js/labyrinth.js" />
     <link rel="modulepreload" href="./js/time.js" />
     <link rel="modulepreload" href="./js/audio.js" />
   </head>
@@ -60,12 +59,19 @@
       <div class="loader-track" aria-hidden="true">
         <div class="loader-bar"></div>
       </div>
-      <p class="loader-label">Preparing 2027</p>
+      <p class="loader-label">Entering 2027</p>
     </div>
 
-    <!-- Overlay UI Layer -->
+    <!-- Minimal Coming Soon screen (active after January 30, 2027) -->
+    <main id="coming-soon-view" class="coming-soon-view" hidden>
+      <p class="cs-brand">theonlyasdk</p>
+      <h1 class="cs-title">Coming soon&hellip;</h1>
+      <p class="cs-sub">A new minimal site is on the way.</p>
+    </main>
+
+    <!-- Overlay UI Layer (active during 2026/2027 window) -->
     <div class="hud">
-      <!-- Top Editorial Masthead -->
+      <!-- Top Editorial Masthead (clean & serene, reveals after maze intro) -->
       <header class="masthead">
         <div class="masthead-brand">
           <span class="brand-dot" aria-hidden="true"></span>
@@ -80,15 +86,41 @@
         </h1>
       </header>
 
+      <!-- Whisper-quiet skip button only while flying through the labyrinth -->
+      <button type="button" id="btn-skip-intro" class="skip-intro-btn">
+        Skip Intro
+      </button>
+
       <!-- Dramatic final 10-second radial countdown callout -->
       <div id="finale-overlay" class="finale-overlay" aria-live="assertive" aria-atomic="true">
         <span id="finale-number" class="finale-number">10</span>
       </div>
 
-      <!-- Bottom Glass HUD -->
-      <footer class="bottom-bar">
-        <!-- Countdown Module (visible in 2026 mode) -->
-        <section id="countdown-panel" class="glass-card countdown-panel" aria-label="Countdown to 2027">
+      <!-- Floating Hamburger Button (top-right corner) -->
+      <button
+        type="button"
+        id="btn-menu"
+        class="menu-fab"
+        aria-expanded="false"
+        aria-controls="scene-menu"
+        aria-label="Open scene controls menu"
+      >
+        <span class="menu-lines" aria-hidden="true">
+          <span></span>
+          <span></span>
+          <span></span>
+        </span>
+      </button>
+
+      <!-- Frosted Glass Popup Drawer (contains the former bottom bar & controls) -->
+      <aside id="scene-menu" class="menu-popup" role="dialog" aria-label="Scene info and controls" hidden>
+        <div class="menu-header">
+          <span class="menu-title">2027 Gala</span>
+          <button type="button" id="btn-menu-close" class="menu-close" aria-label="Close menu">&times;</button>
+        </div>
+
+        <!-- Countdown Info (2026 mode) -->
+        <section id="countdown-panel" class="menu-section countdown-panel" aria-label="Countdown to 2027">
           <div class="countdown-units" role="timer" aria-live="off">
             <div class="unit" id="unit-days" hidden>
               <span class="unit-value" id="cd-days">00</span>
@@ -111,66 +143,80 @@
             </div>
           </div>
           <p class="panel-caption" id="countdown-caption">
-            Until January 1, 2027 &middot; Local midnight &middot; New minimal site coming soon
+            Until January 1, 2027 &middot; Local midnight
           </p>
         </section>
 
-        <!-- Celebration Module (visible in 2027 mode) -->
-        <section id="celebration-panel" class="glass-card celebration-panel" aria-label="New Year 2027 message">
+        <!-- Celebration Info (2027 mode) -->
+        <section id="celebration-panel" class="menu-section celebration-panel" aria-label="New Year 2027 message">
           <p class="celebration-message">
             A brighter chapter begins &mdash; new minimal site arriving soon.
           </p>
-          <p class="panel-caption" id="celebration-caption">
-            Tap the sky for fireworks &middot; Drag to orbit
+          <p class="panel-caption">
+            Tap sky for fireworks &middot; Drag to orbit &middot; Through Jan 30
           </p>
         </section>
 
-        <!-- Sleek Utility Dock -->
-        <nav class="control-dock" aria-label="Scene controls">
-          <button type="button" id="btn-sound" class="dock-btn" aria-pressed="false" title="Toggle synthesized audio">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <div class="menu-divider" aria-hidden="true"></div>
+
+        <!-- Actions List -->
+        <nav class="menu-actions" aria-label="Scene controls">
+          <button type="button" id="btn-sound" class="menu-btn" aria-pressed="false">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M11 5 6 9H2v6h4l5 4V5Z" />
               <path class="icon-sound-wave" d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14" />
               <path class="icon-sound-mute" d="m22 9-6 6M16 9l6 6" />
             </svg>
-            <span id="btn-sound-label">Sound</span>
+            <span id="btn-sound-label">Sound Off</span>
           </button>
 
-          <button type="button" id="btn-salvo" class="dock-btn" title="Launch a firework salvo">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <button type="button" id="btn-salvo" class="menu-btn">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" />
             </svg>
-            <span>Fireworks</span>
+            <span>Launch Fireworks</span>
           </button>
 
-          <button type="button" id="btn-trigger" class="dock-btn dock-btn-accent" title="Preview the midnight 2026 to 2027 transition">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <button type="button" id="btn-journey" class="menu-btn menu-btn-accent">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+              <path d="M3 3v5h5" />
+            </svg>
+            <span>Replay Labyrinth Journey</span>
+          </button>
+
+          <button type="button" id="btn-trigger" class="menu-btn">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <polygon points="6 3 20 12 6 21 6 3" />
             </svg>
             <span id="btn-trigger-label">Preview 2027</span>
           </button>
 
-          <button type="button" id="btn-quality" class="dock-btn dock-btn-quiet" title="Cycle graphics quality (reloads view)">
-            <span id="btn-quality-label">Ultra AA</span>
+          <button type="button" id="btn-quality" class="menu-btn">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.42 1.09H21a2 2 0 1 1 0 4h-.09c-.65.07-1.16.49-1.42 1.09Z" />
+            </svg>
+            <span>Quality: <strong id="btn-quality-label">Ultra AA</strong></span>
           </button>
 
-          <button type="button" id="btn-motion" class="dock-btn" title="Pause or resume motion">
-            <svg class="icon-pause" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <button type="button" id="btn-motion" class="menu-btn">
+            <svg class="icon-pause" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <rect x="6" y="4" width="4" height="16" rx="1" />
               <rect x="14" y="4" width="4" height="16" rx="1" />
             </svg>
-            <svg class="icon-play" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg class="icon-play" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <polygon points="6 4 20 12 6 20 6 4" />
             </svg>
-            <span id="btn-motion-label">Pause</span>
+            <span id="btn-motion-label">Pause Motion</span>
           </button>
         </nav>
-      </footer>
+      </aside>
     </div>
 
     <noscript>
       <div class="noscript-card">
-        <h1>Bye Bye 2026 &middot; Happy New Year 2027</h1>
+        <h1>Coming soon&hellip;</h1>
         <p>Enable JavaScript for the interactive 3D celebration.</p>
       </div>
     </noscript>

@@ -1,19 +1,19 @@
-// Local-midnight target & countdown calculator.
+// Local-time stage & countdown calculator.
+// - Before Jan 1, 2027 00:00:00 local  -> '2026' (Bye Bye 2026 countdown)
+// - Jan 1 – Jan 30, 2027 (all day)     -> '2027' (Happy New Year 2027 celebration)
+// - Starting Jan 31, 2027 00:00:00     -> 'comingsoon' (back to minimal Coming soon...)
 // Uses Temporal API when natively available for DST-safe calendar accuracy,
-// with a safe local wall-clock fallback for browsers without Temporal.
+// with a local wall-clock Date fallback.
 
-const TARGET_DATE = '2027-01-01';
-const TARGET_TIME = '00:00:00';
+const NY_DATE = '2027-01-01';
+const END_DATE = '2027-01-31'; // First instant *after* January 30th
+const MIDNIGHT = '00:00:00';
 
-/**
- * Returns the remaining milliseconds until Jan 1, 2027 00:00:00 local time
- * (or a simulated countdown offset when requested).
- */
 export class NewYearClock {
   constructor() {
     this.params = new URLSearchParams(window.location.search);
     this.simulatedTargetMs = null;
-    this.forcedMode = this.params.get('mode'); // '2026' | '2027' | null
+    this.forcedMode = this.params.get('mode'); // '2026' | '2027' | 'comingsoon' | null
 
     const countdownParam = Number(this.params.get('countdown'));
     if (Number.isFinite(countdownParam) && countdownParam > 0) {
@@ -22,13 +22,14 @@ export class NewYearClock {
 
     this.hasTemporal = typeof globalThis.Temporal !== 'undefined';
     this.timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-    this.targetZoned = this.hasTemporal ? this._createTemporalTarget() : null;
+    this.nyZoned = this.hasTemporal ? this._makeZoned(NY_DATE) : null;
+    this.endZoned = this.hasTemporal ? this._makeZoned(END_DATE) : null;
   }
 
-  _createTemporalTarget() {
+  _makeZoned(dateStr) {
     try {
-      return globalThis.Temporal.PlainDate.from(TARGET_DATE)
-        .toPlainDateTime(TARGET_TIME)
+      return globalThis.Temporal.PlainDate.from(dateStr)
+        .toPlainDateTime(MIDNIGHT)
         .toZonedDateTime(this.timeZone);
     } catch {
       this.hasTemporal = false;
@@ -36,44 +37,54 @@ export class NewYearClock {
     }
   }
 
-  startSimulation(secondsFromNow = 10) {
+  startSimulation(secondsFromNow = 6) {
     this.forcedMode = null;
     this.simulatedTargetMs = Date.now() + secondsFromNow * 1000;
   }
 
-  clearSimulation() {
-    this.simulatedTargetMs = null;
-    this.forcedMode = null;
-  }
-
-  getRemainingMs() {
-    if (this.forcedMode === '2027') return -1000;
+  getRemainingMsTo(which = 'ny') {
+    if (this.forcedMode === 'comingsoon') return which === 'end' ? -1000 : -100000;
+    if (this.forcedMode === '2027') return which === 'end' ? 86400 * 1000 : -1000;
     if (this.forcedMode === '2026') {
-      // Hold a tasteful preview clock at 00:12:34 when explicitly forced to 2026.
-      return (12 * 60 + 34) * 1000;
+      return which === 'end' ? 30 * 86400 * 1000 : (12 * 60 + 34) * 1000;
     }
 
     if (this.simulatedTargetMs !== null) {
-      return this.simulatedTargetMs - Date.now();
+      return which === 'ny' ? this.simulatedTargetMs - Date.now() : 30 * 86400 * 1000;
     }
 
-    if (this.hasTemporal && this.targetZoned) {
+    if (this.hasTemporal && this.nyZoned && this.endZoned) {
       const now = globalThis.Temporal.Now.zonedDateTimeISO(this.timeZone);
-      const dur = now.until(this.targetZoned, { largestUnit: 'millisecond' });
-      return dur.milliseconds;
+      const target = which === 'end' ? this.endZoned : this.nyZoned;
+      return now.until(target, { largestUnit: 'millisecond' }).milliseconds;
     }
 
-    // Fallback local wall-clock midnight: Jan 1, 2027 00:00:00 local time.
-    const target = new Date(2027, 0, 1, 0, 0, 0, 0);
+    const target = which === 'end'
+      ? new Date(2027, 0, 31, 0, 0, 0, 0)
+      : new Date(2027, 0, 1, 0, 0, 0, 0);
     return target.getTime() - Date.now();
   }
 
+  getStage() {
+    if (this.forcedMode === 'comingsoon') return 'comingsoon';
+    if (this.forcedMode === '2027') return '2027';
+    if (this.forcedMode === '2026') return '2026';
+
+    if (this.simulatedTargetMs !== null) {
+      return this.simulatedTargetMs - Date.now() <= 0 ? '2027' : '2026';
+    }
+
+    if (this.getRemainingMsTo('end') <= 0) return 'comingsoon';
+    if (this.getRemainingMsTo('ny') <= 0) return '2027';
+    return '2026';
+  }
+
   getParts() {
-    const remainingMs = this.getRemainingMs();
-    const isReached = remainingMs <= 0;
+    const stage = this.getStage();
+    const remainingMs = this.getRemainingMsTo('ny');
+    const isReached = stage !== '2026';
     const clampedMs = Math.max(0, remainingMs);
 
-    // Use ceil on seconds so "1" stays visible for the final full second before 0.
     const totalSeconds = Math.ceil(clampedMs / 1000);
     const days = Math.floor(totalSeconds / 86400);
     const hours = Math.floor((totalSeconds % 86400) / 3600);
@@ -81,6 +92,7 @@ export class NewYearClock {
     const seconds = totalSeconds % 60;
 
     return {
+      stage,
       isReached,
       remainingMs,
       totalSeconds,

@@ -24,6 +24,7 @@ import {
   createHaloShaderMaterial,
 } from './shaders.js';
 import { FireworksEngine } from './fireworks.js';
+import { LabyrinthIntro } from './labyrinth.js';
 
 const FONT_URL = 'https://cdn.jsdelivr.net/fontsource/fonts/cinzel@6.0.1/latin-900-normal.ttf';
 
@@ -139,6 +140,21 @@ export class NewYearScene {
 
     // GPU Fireworks Symphony with velocity-aligned silky streak trails
     this.fireworks = new FireworksEngine(this.scene, this.audio, preset);
+
+    // Architectural Obsidian & Gold Labyrinth Intro Fly-Through
+    this.labyrinth = new LabyrinthIntro(this.scene, preset);
+    this.onReveal = null;
+    this.userInteracting = false;
+    this.lastOrbitTime = 0;
+
+    this.controls.addEventListener('start', () => {
+      this.userInteracting = true;
+      this.lastOrbitTime = this.elapsed;
+    });
+    this.controls.addEventListener('end', () => {
+      this.userInteracting = false;
+      this.lastOrbitTime = this.elapsed;
+    });
 
     this._bindEvents();
   }
@@ -949,6 +965,21 @@ export class NewYearScene {
     this.paused = paused;
   }
 
+  startLabyrinthIntro(onReveal = null) {
+    this.onReveal = onReveal;
+    this.controls.enabled = false;
+    this.labyrinth.start();
+  }
+
+  skipLabyrinthIntro() {
+    this.labyrinth.skip(this.camera, this.controls);
+    if (this.onReveal) {
+      const cb = this.onReveal;
+      this.onReveal = null;
+      cb();
+    }
+  }
+
   launchInteractiveFirework(clientX, clientY) {
     const ndcX = (clientX / this.width) * 2 - 1;
     const ndcY = -(clientY / this.height) * 2 + 1;
@@ -1206,7 +1237,30 @@ export class NewYearScene {
     }
 
     this.pointer.lerp(this.pointerTarget, Math.min(1, dt * 3.5 + 0.02));
-    this.controls.update();
+
+    // Active labyrinth fly-through takes full camera control until breakout
+    if (this.labyrinth.active) {
+      const state = this.labyrinth.update(dt, t, this.camera, this.controls);
+      if (state.justRevealed && this.onReveal) {
+        const cb = this.onReveal;
+        this.onReveal = null;
+        cb();
+      }
+      if (state.done && this.onReveal) {
+        const cb = this.onReveal;
+        this.onReveal = null;
+        cb();
+      }
+    } else {
+      // Subtle living camera breathing drift after reveal (yields whenever user drags!)
+      if (!this.userInteracting && t - this.lastOrbitTime > 4.0 && !this.reducedMotion) {
+        const base = this.camera.position;
+        base.x += (Math.sin(t * 0.22) * 0.012);
+        base.y += (Math.cos(t * 0.18) * 0.006);
+      }
+      this.controls.update();
+    }
+
     this.fireworks.update(dt, t);
   }
 
@@ -1216,6 +1270,7 @@ export class NewYearScene {
     window.removeEventListener('pointermove', this._onPointerMove);
     this.canvas.removeEventListener('pointerdown', this._onPointerDown);
     this.canvas.removeEventListener('pointerup', this._onPointerUp);
+    this.labyrinth.dispose();
     this.fireworks.dispose();
     if (this.isRealReflector && this.mirrorSea.dispose) {
       this.mirrorSea.dispose();
