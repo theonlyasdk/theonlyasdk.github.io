@@ -1,5 +1,0 @@
----
-layout: compress
----
-
-{{ site.data.glossary | jsonify }}
