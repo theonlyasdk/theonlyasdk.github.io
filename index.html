@@ -2,38 +2,157 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Coming soon...</title>
-    <style>
-      :root {
-        color-scheme: light dark;
-      }
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#03050c" />
+    <meta name="description" content="A 3D New Year countdown and celebration — Bye Bye 2026, Happy New Year 2027." />
+    <title>Bye Bye 2026 — Happy New Year 2027</title>
 
-      * {
-        box-sizing: border-box;
-      }
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap"
+      rel="stylesheet"
+    />
 
-      body {
-        margin: 0;
-        min-height: 100svh;
-        display: grid;
-        place-items: center;
-        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-        background: Canvas;
-        color: CanvasText;
-      }
+    <link rel="stylesheet" href="./styles.css" />
 
-      h1 {
-        margin: 0;
-        font-size: clamp(1.75rem, 4vw, 2.75rem);
-        font-weight: 600;
-        letter-spacing: -0.02em;
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.min.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/",
+          "gsap": "https://cdn.jsdelivr.net/npm/gsap@3.15.1/index.js"
+        }
       }
-    </style>
+    </script>
   </head>
-  <body>
-    <main>
-      <h1>Coming soon...</h1>
-    </main>
+  <body data-phase="loading">
+    <!-- WebGL 3D Canvas Layer -->
+    <canvas id="scene-canvas" aria-label="Interactive 3D New Year 2027 scene"></canvas>
+
+    <!-- Subtle cinematic vignette & grain -->
+    <div class="atmosphere-vignette" aria-hidden="true"></div>
+    <div class="film-grain" aria-hidden="true"></div>
+
+    <!-- Minimal editorial loader -->
+    <div id="loader" class="loader" role="status" aria-live="polite">
+      <div class="loader-ring" aria-hidden="true"></div>
+      <p class="loader-label">Composing the horizon&hellip;</p>
+    </div>
+
+    <!-- Overlay UI Layer -->
+    <div class="hud">
+      <!-- Top Editorial Masthead -->
+      <header class="masthead">
+        <div class="masthead-brand">
+          <span class="brand-dot" aria-hidden="true"></span>
+          <span>theonlyasdk</span>
+        </div>
+
+        <p id="phase-eyebrow" class="eyebrow">Farewell Edition &middot; Dec 31, 2026</p>
+
+        <h1 id="hero-title" class="hero-title">
+          <span class="title-line title-2026">Bye Bye, <em>2026</em></span>
+          <span class="title-line title-2027">Happy New Year <em>2027</em></span>
+        </h1>
+      </header>
+
+      <!-- Dramatic final 10-second radial countdown callout -->
+      <div id="finale-overlay" class="finale-overlay" aria-live="assertive" aria-atomic="true">
+        <span id="finale-number" class="finale-number">10</span>
+      </div>
+
+      <!-- Bottom Glass HUD -->
+      <footer class="bottom-bar">
+        <!-- Countdown Module (visible in 2026 mode) -->
+        <section id="countdown-panel" class="glass-card countdown-panel" aria-label="Countdown to 2027">
+          <div class="countdown-units" role="timer" aria-live="off">
+            <div class="unit" id="unit-days" hidden>
+              <span class="unit-value" id="cd-days">00</span>
+              <span class="unit-label">Days</span>
+            </div>
+            <span class="unit-sep" id="sep-days" hidden aria-hidden="true">:</span>
+            <div class="unit">
+              <span class="unit-value" id="cd-hours">00</span>
+              <span class="unit-label">Hours</span>
+            </div>
+            <span class="unit-sep" aria-hidden="true">:</span>
+            <div class="unit">
+              <span class="unit-value" id="cd-minutes">00</span>
+              <span class="unit-label">Min</span>
+            </div>
+            <span class="unit-sep" aria-hidden="true">:</span>
+            <div class="unit">
+              <span class="unit-value" id="cd-seconds">00</span>
+              <span class="unit-label">Sec</span>
+            </div>
+          </div>
+          <p class="panel-caption" id="countdown-caption">
+            Until January 1, 2027 &middot; Local midnight &middot; New minimal site coming soon
+          </p>
+        </section>
+
+        <!-- Celebration Module (visible in 2027 mode) -->
+        <section id="celebration-panel" class="glass-card celebration-panel" aria-label="New Year 2027 message">
+          <p class="celebration-message">
+            A brighter chapter begins &mdash; new minimal site arriving soon.
+          </p>
+          <p class="panel-caption" id="celebration-caption">
+            Tap anywhere in the sky to launch fireworks &middot; Drag to orbit
+          </p>
+        </section>
+
+        <!-- Sleek Utility Dock -->
+        <nav class="control-dock" aria-label="Scene controls">
+          <button type="button" id="btn-sound" class="dock-btn" aria-pressed="false" title="Toggle synthesized audio">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M11 5 6 9H2v6h4l5 4V5Z" />
+              <path class="icon-sound-wave" d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14" />
+              <path class="icon-sound-mute" d="m22 9-6 6M16 9l6 6" />
+            </svg>
+            <span id="btn-sound-label">Sound</span>
+          </button>
+
+          <button type="button" id="btn-salvo" class="dock-btn" title="Launch a firework salvo">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" />
+            </svg>
+            <span>Fireworks</span>
+          </button>
+
+          <button type="button" id="btn-trigger" class="dock-btn dock-btn-accent" title="Preview the midnight 2026 to 2027 transition">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="6 3 20 12 6 21 6 3" />
+            </svg>
+            <span id="btn-trigger-label">Preview 2027</span>
+          </button>
+
+          <button type="button" id="btn-motion" class="dock-btn" title="Pause or resume motion">
+            <svg class="icon-pause" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="6" y="4" width="4" height="16" rx="1" />
+              <rect x="14" y="4" width="4" height="16" rx="1" />
+            </svg>
+            <svg class="icon-play" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="6 4 20 12 6 20 6 4" />
+            </svg>
+            <span id="btn-motion-label">Pause</span>
+          </button>
+        </nav>
+      </footer>
+    </div>
+
+    <!-- Fallback message if WebGL is unavailable -->
+    <noscript>
+      <div class="noscript-card">
+        <h1>Bye Bye 2026 &middot; Happy New Year 2027</h1>
+        <p>Enable JavaScript for the interactive 3D celebration.</p>
+      </div>
+    </noscript>
+
+    <div id="webgl-fallback" class="webgl-fallback" hidden>
+      <p>WebGL is unavailable on this device, so the 3D scene cannot render.</p>
+    </div>
+
+    <script type="module" src="./js/main.js"></script>
   </body>
 </html>
