@@ -197,10 +197,147 @@
     });
   }
 
+  /* Client-side Bootstrap 5 pagination for Archives, Categories, and Tags pages */
+  function initListPagination() {
+    var root = document.querySelector('[data-paginate-mode]');
+    if (!root || !window.BSPagination) return;
+
+    var mode = root.getAttribute('data-paginate-mode');
+    var pageSize = Math.max(1, parseInt(root.getAttribute('data-page-size'), 10) || 6);
+    var nav = document.getElementById(root.getAttribute('data-pagination-id'));
+    if (!nav) return;
+
+    var entries = mode === 'groups'
+      ? Array.prototype.slice.call(root.querySelectorAll('.paginated-group'))
+      : Array.prototype.slice.call(root.querySelectorAll('.paginated-item'));
+    var yearHeadings = mode === 'items'
+      ? Array.prototype.slice.call(root.querySelectorAll('.archive-year-heading'))
+      : [];
+
+    var totalPages = Math.ceil(entries.length / pageSize);
+    var currentPage = 1;
+
+    function pageForId(targetId) {
+      if (!targetId) return null;
+      if (mode === 'groups') {
+        for (var i = 0; i < entries.length; i++) {
+          if (entries[i].getAttribute('data-group-id') === targetId) {
+            return Math.floor(i / pageSize) + 1;
+          }
+        }
+      } else {
+        var year = targetId.replace(/^y/, '');
+        for (var j = 0; j < entries.length; j++) {
+          if (entries[j].getAttribute('data-year') === year) {
+            return Math.floor(j / pageSize) + 1;
+          }
+        }
+      }
+      return null;
+    }
+
+    function updateUrlPage(p) {
+      if (!window.history || !window.history.replaceState) return;
+      var url = new URL(window.location.href);
+      if (p <= 1) {
+        url.searchParams.delete('page');
+      } else {
+        url.searchParams.set('page', String(p));
+      }
+      window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+    }
+
+    function showPage(p, scrollTop) {
+      currentPage = Math.min(Math.max(1, p), Math.max(1, totalPages));
+      var start = (currentPage - 1) * pageSize;
+      var end = start + pageSize;
+      var visibleYears = {};
+
+      for (var i = 0; i < entries.length; i++) {
+        var show = i >= start && i < end;
+        entries[i].classList.toggle('d-none', !show);
+        if (show && mode === 'items') {
+          visibleYears[entries[i].getAttribute('data-year')] = true;
+        }
+      }
+
+      if (mode === 'items') {
+        for (var j = 0; j < yearHeadings.length; j++) {
+          var yr = yearHeadings[j].getAttribute('data-year');
+          yearHeadings[j].classList.toggle('d-none', !visibleYears[yr]);
+        }
+      }
+
+      var labelBase = mode === 'groups'
+        ? (root.id === 'categoryPaginated' ? 'categories' : 'tags')
+        : 'posts';
+      var shownStart = entries.length ? start + 1 : 0;
+      var shownEnd = Math.min(end, entries.length);
+
+      window.BSPagination.render(nav, {
+        page: currentPage,
+        totalPages: totalPages,
+        ariaLabel: nav.getAttribute('aria-label') || 'Pagination',
+        summaryText: 'Showing ' + shownStart + '–' + shownEnd + ' of ' + entries.length + ' ' + labelBase,
+        onPageChange: function (nextPage) {
+          showPage(nextPage, true);
+          updateUrlPage(nextPage);
+        }
+      });
+
+      if (scrollTop) {
+        root.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+
+    /* Jump directly to the right page when clicking a sidebar TOC link */
+    function handleAnchorJump(targetId) {
+      var targetPage = pageForId(targetId);
+      if (targetPage === null) return false;
+      showPage(targetPage, false);
+      updateUrlPage(targetPage);
+      var targetEl = document.getElementById(targetId);
+      if (targetEl) {
+        requestAnimationFrame(function () {
+          targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      }
+      return true;
+    }
+
+    var sideTocs = document.querySelectorAll('#content-side, #content-side-mobile');
+    for (var t = 0; t < sideTocs.length; t++) {
+      sideTocs[t].addEventListener('click', function (e) {
+        var link = e.target.closest('a[href^="#"]');
+        if (!link) return;
+        var targetId = decodeURIComponent(link.getAttribute('href').slice(1));
+        if (handleAnchorJump(targetId)) {
+          e.preventDefault();
+        }
+      });
+    }
+
+    var hashId = decodeURIComponent((window.location.hash || '').replace(/^#/, ''));
+    var hashPage = pageForId(hashId);
+    var urlParams = new URLSearchParams(window.location.search);
+    var queryPage = parseInt(urlParams.get('page'), 10);
+
+    if (hashPage !== null) {
+      showPage(hashPage, false);
+      var el = document.getElementById(hashId);
+      if (el) setTimeout(function () { el.scrollIntoView({ block: 'start' }); }, 50);
+    } else if (!isNaN(queryPage) && queryPage >= 1) {
+      showPage(queryPage, false);
+    } else {
+      showPage(1, false);
+    }
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     initBackToTop();
     initExternalLinks();
     initTOC();
+    initListPagination();
     initCategoryFilter();
     initNewPostLink();
   });

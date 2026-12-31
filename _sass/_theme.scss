@@ -26,6 +26,7 @@ body {
   background-color: #efefef;
   background-image: url("/assets/img/canvas_bg.jpg");
   background-repeat: repeat;
+  background-attachment: fixed;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -33,6 +34,40 @@ body {
 
 #main-wrapper {
   flex: 1 0 auto;
+}
+
+/* Bootstrap 5 breadcrumbs bar styled like the paper cards */
+.site-breadcrumb {
+  background-color: var(--site-paper-bg);
+  border-radius: 3px;
+  padding: 0.6rem 1.25rem;
+  font-size: 0.875rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35), 0 0 28px var(--site-paper-inset) inset;
+
+  .breadcrumb-item {
+    min-width: 0;
+    a {
+      color: var(--site-link);
+      &:hover {
+        color: var(--site-link-hover);
+        text-decoration: underline;
+        text-underline-offset: 2px;
+      }
+    }
+    &.active {
+      color: #555c68;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 420px;
+    }
+  }
+}
+
+@media (max-width: 575.98px) {
+  .site-breadcrumb .breadcrumb-item.active {
+    max-width: 200px;
+  }
 }
 
 a {
@@ -77,6 +112,11 @@ a {
     transition: color 0.2s ease, background-color 0.2s ease;
 
     i {
+      display: inline-block;
+      width: 1.25rem;
+      font-size: 0.95rem;
+      line-height: 1;
+      text-align: center;
       margin-right: 0.35rem;
       opacity: 0.85;
     }
@@ -376,29 +416,29 @@ aside {
   position: relative;
   background-color: var(--site-paper-bg);
   border-radius: 3px;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.32), 0 0 20px rgba(0, 0, 0, 0.08) inset;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28), 0 0 20px rgba(0, 0, 0, 0.06) inset;
 
   &::before,
   &::after {
     content: "";
     position: absolute;
     z-index: -1;
-    width: 68%;
-    height: 45%;
-    bottom: 7px;
-    background: transparent;
-    box-shadow: 0 10px 18px rgba(0, 0, 0, 0.35);
+    bottom: -6px;
+    width: 55%;
+    height: 18px;
+    border-radius: 50%;
+    background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.28) 0%, rgba(0, 0, 0, 0) 72%);
     pointer-events: none;
   }
 
   &::before {
-    left: 10px;
-    transform: skew(-8deg) rotate(-3deg);
+    left: 2%;
+    transform: rotate(-3deg);
   }
 
   &::after {
-    right: 10px;
-    transform: skew(8deg) rotate(3deg);
+    right: 2%;
+    transform: rotate(3deg);
   }
 }
 
@@ -655,6 +695,42 @@ aside {
     color: #9aa3b2;
     background-color: #f4f5f9;
     border-color: #dfe3ec;
+  }
+
+  .page-link {
+    cursor: pointer;
+  }
+}
+
+/* Post previous / next Bootstrap pagination bar */
+.post-pagination {
+  .page-item {
+    min-width: 0;
+  }
+
+  .page-link {
+    padding: 0.65rem 0.9rem;
+    line-height: 1.35;
+  }
+
+  .post-pag-label {
+    display: block;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #6b7280;
+    margin-bottom: 0.15rem;
+  }
+
+  .post-pag-title {
+    font-size: 0.9rem;
+    font-weight: 600;
+    line-height: 1.35;
+    white-space: normal;
+  }
+
+  .flex-fill.text-end .post-pag-title {
+    margin-left: auto;
   }
 }
 

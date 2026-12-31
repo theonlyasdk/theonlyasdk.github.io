@@ -6,6 +6,8 @@ icon: archive
 type: page
 ---
 
+{% include breadcrumbs.html %}
+
 <div class="row g-4">
   <div class="col-lg-9">
     <div class="post-area">
@@ -13,25 +15,28 @@ type: page
         <h1>{{ page.title }}</h1>
       </header>
       <hr>
-      <ul class="archive-list">
-        {% for post in site.posts %}
-          {% unless post.next %}
-            <h2 id="y{{ post.date | date: '%Y' }}">{{ post.date | date: '%Y' }}</h2>
-          {% else %}
-            {% capture year %}{{ post.date | date: '%Y' }}{% endcapture %}
-            {% capture nyear %}{{ post.next.date | date: '%Y' }}{% endcapture %}
-            {% if year != nyear %}
-              <h2 id="y{{ post.date | date: '%Y' }}">{{ post.date | date: '%Y' }}</h2>
-            {% endif %}
-          {% endunless %}
-          <li>
-            <time>{{ post.date | date: "%Y-%m-%d" }} {{ post.date | date: "%a" }}.</time>
-            <a class="title" href="{{ post.url | prepend: site.baseurl }}">{{ post.title }}</a>
-            {% include category.html %}
-            {% include tag.html %}
-          </li>
-        {% endfor %}
-      </ul>
+      <div id="archivePaginated" data-paginate-mode="items" data-page-size="6" data-pagination-id="archivePagination">
+        <ul class="archive-list">
+          {% for post in site.posts %}
+            {% unless post.next %}
+              <h2 class="archive-year-heading" id="y{{ post.date | date: '%Y' }}" data-year="{{ post.date | date: '%Y' }}">{{ post.date | date: '%Y' }}</h2>
+            {% else %}
+              {% capture year %}{{ post.date | date: '%Y' }}{% endcapture %}
+              {% capture nyear %}{{ post.next.date | date: '%Y' }}{% endcapture %}
+              {% if year != nyear %}
+                <h2 class="archive-year-heading" id="y{{ post.date | date: '%Y' }}" data-year="{{ post.date | date: '%Y' }}">{{ post.date | date: '%Y' }}</h2>
+              {% endif %}
+            {% endunless %}
+            <li class="paginated-item" data-year="{{ post.date | date: '%Y' }}">
+              <time>{{ post.date | date: "%Y-%m-%d" }} {{ post.date | date: "%a" }}.</time>
+              <a class="title" href="{{ post.url | prepend: site.baseurl }}">{{ post.title }}</a>
+              {% include category.html %}
+              {% include tag.html %}
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
+      <nav id="archivePagination" class="mt-4" aria-label="Archives pagination"></nav>
     </div>
   </div>
 

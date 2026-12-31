@@ -588,6 +588,9 @@
       emptyClass: 'goodie-empty',
       emptyTitle: 'No goodies found',
       emptyHint: 'No goodies match your search. Try a different keyword or category.',
+      pageSize: 6,
+      paginationId: 'goodies-pagination',
+      paginationLabel: 'Goodies pagination',
       buildCard: buildGoodieCard,
       onOpen: goodie => openMinigame(goodie.name),
       /* Land a view morph before this render measures, or the fade-out ghosts

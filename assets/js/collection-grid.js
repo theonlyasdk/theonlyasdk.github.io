@@ -31,7 +31,11 @@
     const search = options.searchId ? $(options.searchId) : null;
     const clearBtn = options.clearId ? $(options.clearId) : null;
     let currentList = [];
+    let filteredList = [];
     let activeCategory = '';
+    const pageSize = options.pageSize ? Math.max(1, options.pageSize) : 0;
+    let currentPage = 1;
+    const paginationEl = options.paginationId ? $(options.paginationId) : null;
 
     let initialized = false;
     let itemNodes = [];
@@ -48,18 +52,42 @@
       return query.split(/\s+/).every(term => haystack.includes(term));
     }
 
-    function render() {
+    function render(resetPage) {
       // Let the page land any layout animation it owns before we measure.
       if (options.beforeRender) options.beforeRender();
 
       const reduce = REDUCE_MOTION.matches;
       const query = readQuery();
-      const next = items.filter(item =>
+      filteredList = items.filter(item =>
         (!activeCategory || item.category === activeCategory) && matchesQuery(item, query));
-      
+
+      if (resetPage) currentPage = 1;
+      const totalPages = pageSize ? Math.ceil(filteredList.length / pageSize) : 1;
+      if (currentPage > totalPages) currentPage = Math.max(1, totalPages);
+
+      const next = pageSize
+        ? filteredList.slice((currentPage - 1) * pageSize, currentPage * pageSize)
+        : filteredList;
+
+      if (paginationEl && window.BSPagination) {
+        const start = filteredList.length ? (currentPage - 1) * pageSize + 1 : 0;
+        const end = Math.min(currentPage * pageSize, filteredList.length);
+        window.BSPagination.render(paginationEl, {
+          page: currentPage,
+          totalPages,
+          ariaLabel: options.paginationLabel || 'Pagination',
+          summaryText: pageSize && totalPages > 1 ? `Showing ${start}–${end} of ${filteredList.length}` : '',
+          onPageChange(nextPage) {
+            currentPage = nextPage;
+            render(false);
+            grid.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+          }
+        });
+      }
+
       if (initialized && next.length === currentList.length &&
           next.every((item, index) => currentList[index] === item)) return;
-      
+
       currentList = next;
       
       if (!initialized) {
@@ -300,7 +328,7 @@
             el.setAttribute('aria-pressed', el === button ? 'true' : 'false');
           });
           activeCategory = category === 'All' ? '' : category;
-          render();
+          render(true);
         });
         filter.appendChild(button);
       });
@@ -313,13 +341,13 @@
     if (search) {
       search.addEventListener('input', () => {
         if (clearBtn) clearBtn.hidden = !search.value;
-        render();
+        render(true);
       });
       search.addEventListener('keydown', event => {
         if (event.key === 'Escape' && search.value) {
           search.value = '';
           if (clearBtn) clearBtn.hidden = true;
-          render();
+          render(true);
         }
       });
     }
@@ -327,7 +355,7 @@
       clearBtn.addEventListener('click', () => {
         if (search) search.value = '';
         clearBtn.hidden = true;
-        render();
+        render(true);
         if (search) search.focus();
       });
     }
@@ -336,15 +364,16 @@
       items = newItems || [];
       initialized = false;
       activeCategory = '';
+      currentPage = 1;
       if (search) {
         search.value = '';
         if (clearBtn) clearBtn.hidden = true;
       }
       setupPills();
-      render();
+      render(true);
     }
 
-    render();
+    render(true);
     return { render, setItems };
   }
 

@@ -1,0 +1,29 @@
+{% unless page.url == '/' or page.url == '/index.html' or page.url contains '/page' and page.layout == 'default' and page.title == nil %}
+<nav aria-label="breadcrumb" class="site-breadcrumb mb-3">
+  <ol class="breadcrumb mb-0">
+    <li class="breadcrumb-item">
+      <a href="{{ site.baseurl }}/"><i class="fa-solid fa-house fa-xs me-1" aria-hidden="true"></i>Home</a>
+    </li>
+
+    {% if page.layout == 'post' %}
+      <li class="breadcrumb-item">
+        <a href="{{ '/archive/' | prepend: site.baseurl }}">Posts</a>
+      </li>
+      {% if page.categories and page.categories.size > 0 %}
+      {% assign first_cat = page.categories.first %}
+      <li class="breadcrumb-item">
+        <a href="{{ site.baseurl }}/{{ site.category_dir }}#{{ first_cat | slugify }}">{{ first_cat }}</a>
+      </li>
+      {% endif %}
+      <li class="breadcrumb-item active" aria-current="page">{{ page.title }}</li>
+    {% elsif page.url contains '/collections/' and page.url != '/collections/' %}
+      <li class="breadcrumb-item">
+        <a href="{{ '/collections/' | prepend: site.baseurl }}">Collections</a>
+      </li>
+      <li class="breadcrumb-item active" aria-current="page">{{ page.title }}</li>
+    {% elsif page.title %}
+      <li class="breadcrumb-item active" aria-current="page">{{ page.title }}</li>
+    {% endif %}
+  </ol>
+</nav>
+{% endunless %}

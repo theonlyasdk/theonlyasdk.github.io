@@ -6,6 +6,8 @@ icon: list
 type: page
 ---
 
+{% include breadcrumbs.html %}
+
 <div class="row g-4">
   <div class="col-lg-9">
     <div class="post-area">
@@ -13,21 +15,28 @@ type: page
         <h1>{{ page.title }}</h1>
       </header>
       <hr>
-      <ul class="archive-list">
+      <div id="categoryPaginated" data-paginate-mode="groups" data-page-size="2" data-pagination-id="categoryPagination">
         {% for category in site.categories %}
           {% assign cat_name = category | first %}
           {% assign cat_posts = category | last %}
-          <h2 id="{{ cat_name | slugify }}">{{ cat_name }}</h2>
-          {% for post in cat_posts %}
-          <li>
-            <time>{{ post.date | date: "%Y-%m-%d" }} {{ post.date | date: "%a" }}.</time>
-            <a class="title" href="{{ post.url | prepend: site.baseurl }}">{{ post.title }}</a>
-            {% include category.html %}
-            {% include tag.html %}
-          </li>
-          {% endfor %}
+          <section class="paginated-group" data-group-id="{{ cat_name | slugify }}">
+            <ul class="archive-list">
+              <h2 id="{{ cat_name | slugify }}">{{ cat_name }}</h2>
+              {% for post in cat_posts %}
+              <li class="flex-column align-items-start gap-1">
+                <div class="d-flex flex-wrap align-items-baseline gap-2">
+                  <time>{{ post.date | date: "%Y-%m-%d" }} {{ post.date | date: "%a" }}.</time>
+                  <a class="title" href="{{ post.url | prepend: site.baseurl }}">{{ post.title }}</a>
+                </div>
+                <div class="w-100">{% include tag.html %}</div>
+                <div class="w-100">{% include category.html %}</div>
+              </li>
+              {% endfor %}
+            </ul>
+          </section>
         {% endfor %}
-      </ul>
+      </div>
+      <nav id="categoryPagination" class="mt-4" aria-label="Categories pagination"></nav>
     </div>
   </div>
 

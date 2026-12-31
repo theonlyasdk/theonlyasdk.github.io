@@ -6,6 +6,8 @@ icon: tags
 type: page
 ---
 
+{% include breadcrumbs.html %}
+
 <div class="row g-4">
   <div class="col-lg-9">
     <div class="post-area">
@@ -14,21 +16,26 @@ type: page
       </header>
       <hr>
       {% assign sorted_tags = site.tags | sort %}
-      <ul class="archive-list">
+      <div id="tagPaginated" data-paginate-mode="groups" data-page-size="10" data-pagination-id="tagPagination">
         {% for tag in sorted_tags %}
           {% assign tag_name = tag[0] %}
           {% assign tag_posts = tag[1] %}
-          <h2 id="{{ tag_name | slugify }}">{{ tag_name }}</h2>
-          {% for post in tag_posts %}
-          <li>
-            <time>{{ post.date | date: "%Y-%m-%d" }} {{ post.date | date: "%a" }}.</time>
-            <a class="title" href="{{ post.url | prepend: site.baseurl }}">{{ post.title }}</a>
-            {% include category.html %}
-            {% include tag.html %}
-          </li>
-          {% endfor %}
+          <section class="paginated-group" data-group-id="{{ tag_name | slugify }}">
+            <ul class="archive-list">
+              <h2 id="{{ tag_name | slugify }}">{{ tag_name }}</h2>
+              {% for post in tag_posts %}
+              <li>
+                <time>{{ post.date | date: "%Y-%m-%d" }} {{ post.date | date: "%a" }}.</time>
+                <a class="title" href="{{ post.url | prepend: site.baseurl }}">{{ post.title }}</a>
+                {% include category.html %}
+                {% include tag.html %}
+              </li>
+              {% endfor %}
+            </ul>
+          </section>
         {% endfor %}
-      </ul>
+      </div>
+      <nav id="tagPagination" class="mt-4" aria-label="Tags pagination"></nav>
     </div>
   </div>
 

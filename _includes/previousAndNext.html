@@ -1,20 +1,48 @@
-{% if page.previous or page.next %}
-<nav class="row g-3 mt-3" aria-label="Post navigation">
-  <div class="col-md-6">
-    {% if page.previous %}
-    <a class="post-recent-card" href="{{ page.previous.url | prepend: site.baseurl }}">
-      <span class="label"><i class="fa-solid fa-arrow-left me-1"></i>Previous</span>
-      <strong>{{ page.previous.title }}</strong>
-    </a>
-    {% endif %}
-  </div>
-  <div class="col-md-6 text-md-end">
-    {% if page.next %}
-    <a class="post-recent-card" href="{{ page.next.url | prepend: site.baseurl }}">
-      <span class="label">Next<i class="fa-solid fa-arrow-right ms-1"></i></span>
-      <strong>{{ page.next.title }}</strong>
-    </a>
-    {% endif %}
-  </div>
+{% assign total_posts = site.posts | size %}
+{% assign post_index = 0 %}
+{% for p in site.posts %}
+  {% if p.url == page.url %}
+    {% assign post_index = forloop.index %}
+  {% endif %}
+{% endfor %}
+
+{% if page.previous or page.next or total_posts > 0 %}
+<nav class="mt-4" aria-label="Post pagination">
+  <ul class="pagination site-pagination post-pagination mb-0">
+    <li class="page-item flex-fill{% unless page.previous %} disabled{% endunless %}">
+      {% if page.previous %}
+      <a class="page-link h-100" href="{{ page.previous.url | prepend: site.baseurl }}" rel="prev">
+        <span class="post-pag-label"><i class="fa-solid fa-chevron-left fa-xs me-1" aria-hidden="true"></i>Previous</span>
+        <span class="post-pag-title d-none d-sm-block">{{ page.previous.title }}</span>
+      </a>
+      {% else %}
+      <span class="page-link h-100" tabindex="-1" aria-disabled="true">
+        <span class="post-pag-label"><i class="fa-solid fa-chevron-left fa-xs me-1" aria-hidden="true"></i>Previous</span>
+        <span class="post-pag-title d-none d-sm-block text-muted">Oldest post</span>
+      </span>
+      {% endif %}
+    </li>
+
+    <li class="page-item">
+      <a class="page-link h-100 d-flex flex-column justify-content-center align-items-center text-nowrap px-3" href="{{ '/archive/' | prepend: site.baseurl }}" title="Browse all posts in Archives">
+        <span class="post-pag-label mb-0">Post</span>
+        <strong class="small">{{ post_index }} / {{ total_posts }}</strong>
+      </a>
+    </li>
+
+    <li class="page-item flex-fill text-end{% unless page.next %} disabled{% endunless %}">
+      {% if page.next %}
+      <a class="page-link h-100" href="{{ page.next.url | prepend: site.baseurl }}" rel="next">
+        <span class="post-pag-label">Next<i class="fa-solid fa-chevron-right fa-xs ms-1" aria-hidden="true"></i></span>
+        <span class="post-pag-title d-none d-sm-block">{{ page.next.title }}</span>
+      </a>
+      {% else %}
+      <span class="page-link h-100" tabindex="-1" aria-disabled="true">
+        <span class="post-pag-label">Next<i class="fa-solid fa-chevron-right fa-xs ms-1" aria-hidden="true"></i></span>
+        <span class="post-pag-title d-none d-sm-block text-muted">Latest post</span>
+      </span>
+      {% endif %}
+    </li>
+  </ul>
 </nav>
 {% endif %}

@@ -315,6 +315,9 @@
       emptyClass: 'pdesign-empty',
       emptyTitle: 'No templates found',
       emptyHint: 'Nothing matches your search. Try a different keyword or category.',
+      pageSize: 6,
+      paginationId: 'pdesigns-pagination',
+      paginationLabel: 'Templates pagination',
       buildCard: buildItemCard,
       onOpen: handleOpen
     });
