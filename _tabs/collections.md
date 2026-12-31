@@ -1,5 +1,6 @@
 ---
-# the default layout is 'page'
+layout: page-full
+title: Collections
 icon: fas fa-book-open
 order: 5
 ---

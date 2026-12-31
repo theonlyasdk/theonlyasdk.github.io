@@ -1,0 +1,17 @@
+---
+layout: default
+---
+
+<div class="post-area post-area-full">
+  {% if page.title and page.hide_title != true %}
+  <header>
+    <h1 class="dynamic-title">{{ page.title }}</h1>
+  </header>
+  <hr>
+  {% endif %}
+  <article>
+    <div class="content">
+      {{ content }}
+    </div>
+  </article>
+</div>

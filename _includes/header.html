@@ -1,0 +1,42 @@
+<header>
+  <nav class="navbar navbar-expand-lg navbar-dark site-navbar sticky-top" id="top">
+    <div class="container">
+      <a class="navbar-brand me-2" href="{{ site.baseurl }}/">{{ site.title }}</a>
+
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#siteNavbar" aria-controls="siteNavbar" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+
+      <div class="collapse navbar-collapse" id="siteNavbar">
+        <ul class="navbar-nav ms-auto mb-2 mb-lg-0">
+          <li class="nav-item">
+            <a class="nav-link{% if page.url == '/' or page.url == '/index.html' %} active{% endif %}" href="{{ site.baseurl }}/">
+              <i class="fa-solid fa-house"></i>Home
+            </a>
+          </li>
+
+          {% for my_page in site.pages %}
+            {% if my_page.type == 'page' %}
+            <li class="nav-item">
+              <a class="nav-link{% if my_page.url == page.url %} active{% endif %}" href="{{ my_page.url | prepend: site.baseurl }}">
+                <i class="fa-solid fa-{{ my_page.icon }}"></i>{{ my_page.title }}
+              </a>
+            </li>
+            {% endif %}
+          {% endfor %}
+
+          {% assign sorted_tabs = site.tabs | sort: 'order' %}
+          {% for tab in sorted_tabs %}
+            {% assign fa_icon = tab.icon | remove: 'fas ' | remove: 'far ' | remove: 'fab ' | remove: 'fa-' %}
+            {% assign tab_label = tab.nav_title | default: tab.title %}
+            <li class="nav-item">
+              <a class="nav-link{% if tab.url == page.url %} active{% endif %}" href="{{ tab.url | prepend: site.baseurl }}">
+                <i class="fa-solid fa-{{ fa_icon }}"></i>{{ tab_label }}
+              </a>
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </nav>
+</header>

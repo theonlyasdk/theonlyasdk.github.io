@@ -1,0 +1,17 @@
+{% capture categories %}
+  {% if post %}
+    {% for category in post.categories %}
+      <a href="{{ site.baseurl }}/{{ site.category_dir }}#{{ category | slugify }}" title="Category: {{ category }}" rel="category">{{ category }}</a>{% unless forloop.last %} {% endunless %}
+    {% endfor %}
+  {% else %}
+    {% for category in page.categories %}
+      <a href="{{ site.baseurl }}/{{ site.category_dir }}#{{ category | slugify }}" title="Category: {{ category }}" rel="category">{{ category }}</a>{% unless forloop.last %} {% endunless %}
+    {% endfor %}
+  {% endif %}
+{% endcapture %}
+{% capture category_size %}{{ categories | strip_newlines | replace: ' ', '' | size }}{% endcapture %}
+{% unless category_size == '0' %}
+<span class="post-meta-categories">
+  <i class="fa-solid fa-folder-open" aria-hidden="true"></i>{{ categories }}
+</span>
+{% endunless %}

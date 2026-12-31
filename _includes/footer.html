@@ -1,123 +1,47 @@
-<!-- ASDK note: I like to load my styles and scripts in the footer -->
-<!-- 3rd-party Dependencies -->
-
-<!-- Page Preloader Script -->
-<script src="{{ '/assets/js/instantpage-5.2.0.js' | relative_url }}" defer></script>
-
-<!-- Photos-style hero image viewer (takes over GLightbox .popup anchors).
-     Bump ?v= on changes to bust cached assets. -->
-<link rel="stylesheet" href="{{ '/assets/css/photos-viewer.css' | relative_url }}?v=8">
-<script src="{{ '/assets/js/photos-viewer.js' | relative_url }}?v=13" defer></script>
-
-<!-- Overlay-drawer behaviour for the mobile sidebar: drag-to-close (touch and
-     mouse) plus the standard slide-out before link navigation.
-     Bump ?v= on changes to bust cached assets. -->
-<script src="{{ '/assets/js/sidebar-drawer.js' | relative_url }}?v=7" defer></script>
-<!-- Random Discovery Dice -->
-<script src="{{ '/assets/js/random-dice.js' | relative_url }}?v=2" defer></script>
-
-<!-- Christmas Snowfall (December only) -->
-<script src="{{ '/assets/js/christmas-snow.js' | relative_url }}?v=7" defer></script>
-
-<!-- Tech Jargon Wikipedia-Style Hover Cards -->
-{% if page.layout == 'post' %}
-  <script src="{{ '/assets/js/hovercard.js' | relative_url }}?v=1" defer></script>
-{% endif %}
-
-<!-- Restore scroll position on main page when navigating back from a post.
-     Bump ?v= on changes to bust cached assets. -->
-<script src="{{ '/assets/js/scroll-restore.js' | relative_url }}?v=1" defer></script>
-
-{% if site.toc and page.toc %}
-  <link rel="stylesheet" href="{{ site.data.origin[type].toc.css | relative_url }}">
-{% endif %}
-
-{% if page.layout == 'post' or page.layout == 'page' or page.layout == 'home' %}
-  <link rel="stylesheet" href="{{ site.data.origin[type]['lazy-polyfill'].css | relative_url }}">
-{% endif %}
-
-{% if page.layout == 'page' or page.layout == 'post' %}
-  <!-- Image Popup -->
-  <link rel="stylesheet" href="{{ site.data.origin[type].glightbox.css | relative_url }}">
-{% endif %}
-
-<!-- PWA: emitted in all environments so development builds unregister
-     stale service workers instead of leaving them controlling localhost. -->
-{% if site.pwa.enabled %}
-  {% if jekyll.environment == 'production' and site.pwa.cache.enabled %}
-  <script defer src="{{ '/app.min.js' | relative_url }}?baseurl={{ site.baseurl | default: '' }}&register=true"></script>
-  {% else %}
-  <script defer src="{{ '/app.min.js' | relative_url }}?baseurl={{ site.baseurl | default: '' }}&register="></script>
-  <script>
-    /* Purge stale PWA caches when cache is disabled */
-    if ('caches' in window) {
-      caches.keys().then(function(names) {
-        for (var i = 0; i < names.length; i++) {
-          caches.delete(names[i]);
-        }
-      });
-    }
-  </script>
-  {% endif %}
-{% endif %}
-
-{% if jekyll.environment == 'production' %}
-<!-- Web Analytics -->
-{% for analytics in site.analytics %}
-  {% capture str %}{{ analytics }}{% endcapture %}
-  {% assign platform = str | split: '{' | first %}
-  {% if site.analytics[platform].id and site.analytics[platform].id != empty %}
-    {% include analytics/{{ platform }}.html %}
-  {% endif %}
-{% endfor %}
-{% endif %}
-
-<!-- The Footer -->
-
-<footer
-  aria-label="Site Info"
-  class="
-    d-flex flex-column justify-content-center text-muted
-    flex-lg-row justify-content-lg-between align-items-lg-center pb-lg-3
-  "
->
-  <p>
-    {{- '©' }}
-    <time>{{ 'now' | date: '%Y' }}</time>
-
-    {% if site.social.links %}
-      <a href="{{ site.social.links[0] }}">{{ site.social.name }}</a>.
-    {% else %}
-      <em class="fst-normal">{{ site.social.name }}</em>.
+<footer class="site-footer">
+  <div class="container">
+    {% if site.description_footer %}
+    <p class="footer-desc">{{ site.description_footer }}</p>
     {% endif %}
 
-    {% if site.data.locales[include.lang].copyright.brief %}
-      <span
-        data-bs-toggle="tooltip"
-        data-bs-placement="top"
-        title="{{ site.data.locales[include.lang].copyright.verbose }}"
-      >
-        {{- site.data.locales[include.lang].copyright.brief -}}
-      </span>
-    {% endif %}
-  </p>
+    <div class="footer-links">
+      {% if site.email %}
+      <a href="mailto:{{ site.email }}" title="Email"><i class="fa-regular fa-envelope" aria-hidden="true"></i><span>{{ site.email }}</span></a>
+      <span class="footer-sep" aria-hidden="true">&middot;</span>
+      {% endif %}
+      {% if site.github_username %}
+      <a href="https://github.com/{{ site.github_username }}" title="GitHub"><i class="fa-brands fa-github" aria-hidden="true"></i><span>GitHub</span></a>
+      <span class="footer-sep" aria-hidden="true">&middot;</span>
+      {% endif %}
+      <a href="{{ '/feed.xml' | prepend: site.baseurl }}" title="RSS Feed"><i class="fa-solid fa-rss" aria-hidden="true"></i><span>RSS</span></a>
+      {% if site.viewsourceroot and page.path %}
+      <span class="footer-sep" aria-hidden="true">&middot;</span>
+      <a href="{{ site.viewsourceroot }}{{ page.path }}" target="_blank" rel="noopener"><i class="fa-solid fa-code" aria-hidden="true"></i><span>View source</span></a>
+      {% endif %}
+      {% if site.newsourceroot %}
+      <span class="footer-sep" aria-hidden="true">&middot;</span>
+      <a href="javascript:void(0);" id="newPostLink" data-new-root="{{ site.newsourceroot }}"><i class="fa-regular fa-square-plus" aria-hidden="true"></i><span>New post</span></a>
+      {% endif %}
+    </div>
 
-  <p>
-    {%- capture _platform -%}
-      <a href="https://jekyllrb.com" target="_blank" rel="noopener">Jekyll</a>
-    {%- endcapture -%}
+    <div class="footer-legal">
+      &copy; {{ 'now' | date: '%Y' }} {{ site.title }}
+      <span class="footer-sep" aria-hidden="true">&middot;</span>
+      Licensed under the
+      {% if site.viewsourceroot %}
+      <a href="{{ site.viewsourceroot }}LICENSE" target="_blank" rel="noopener">MIT License</a>
+      {% else %}
+      MIT License
+      {% endif %}
+    </div>
 
-    {%- capture _theme -%}
-      <a
-        data-bs-toggle="tooltip"
-        data-bs-placement="top"
-        title="v{{ theme.version }}"
-        href="https://github.com/cotes2020/jekyll-theme-chirpy"
-        target="_blank"
-        rel="noopener"
-      >Chirpy</a>
-    {%- endcapture -%}
-
-    {{ site.data.locales[include.lang].meta | replace: ':PLATFORM', _platform | replace: ':THEME', _theme }}
-  </p>
+    <div class="footer-power">
+      Powered by <a href="https://jekyllrb.com/" target="_blank" rel="noopener">Jekyll</a>,
+      <a href="https://getbootstrap.com/" target="_blank" rel="noopener">Bootstrap 5</a> &amp;
+      <a href="https://pages.github.com/" target="_blank" rel="noopener">GitHub Pages</a>
+      <span class="footer-sep" aria-hidden="true">&middot;</span>
+      Inspired by <a href="https://github.com/Gaohaoyang/gaohaoyang.github.io" target="_blank" rel="noopener">HyG</a> &amp;
+      <a href="https://github.com/lixizhi/lixizhi.github.io" target="_blank" rel="noopener">LiXizhi</a>
+    </div>
+  </div>
 </footer>

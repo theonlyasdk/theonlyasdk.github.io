@@ -1,4 +1,206 @@
 ---
-layout: home
-# Index page
+layout: default
 ---
+
+<div class="row g-4">
+  <div class="col-lg-9">
+    <div class="post-area">
+      <div class="post-list-header text-center">
+        <h1>Welcome to {{ site.title }}'s Blog!</h1>
+        <p class="subtitle mb-0">{{ site.brief-intro }}</p>
+      </div>
+
+      <div id="filterBanner" class="filter-banner d-none" role="status" aria-live="polite">
+        <span><i class="fa-solid fa-filter me-1"></i>Showing posts in <strong id="filterBannerName"></strong></span>
+        <button type="button" id="filterResetBtn" class="btn btn-sm btn-outline-primary py-0">Show all</button>
+      </div>
+
+      <div id="postFeed">
+        {% for post in paginator.posts %}
+        <article class="post-feed-item" data-feed-source="paged" data-categories="{% for c in post.categories %}{{ c | slugify }}{% unless forloop.last %} {% endunless %}{% endfor %}">
+          <h2>
+            <a href="{{ post.url | prepend: site.baseurl }}">{{ post.title }}</a>
+          </h2>
+          <div class="post-meta-bar">
+            <span><i class="fa-regular fa-calendar" aria-hidden="true"></i>{{ post.date | date: "%b %-d, %Y" }}</span>
+            {% if post.author %}
+            <span><i class="fa-regular fa-user" aria-hidden="true"></i>{{ post.author }}</span>
+            {% endif %}
+            {% include category.html %}
+            {% include tag.html %}
+          </div>
+          <div class="excerpt">
+            {% if post.description %}
+            <p>{{ post.description }}</p>
+            {% else %}
+            {{ post.excerpt }}
+            {% endif %}
+          </div>
+          <div class="read-all">
+            <a href="{{ post.url | prepend: site.baseurl }}"><i class="fa-regular fa-newspaper"></i>Read All</a>
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+
+      <!-- Hidden full post index used by the client-side category filter so filtering spans every page -->
+      <div id="postFeedAll" class="d-none" aria-hidden="true">
+        {% for post in site.posts %}
+        <article class="post-feed-item" data-categories="{% for c in post.categories %}{{ c | slugify }}{% unless forloop.last %} {% endunless %}{% endfor %}">
+          <h2>
+            <a href="{{ post.url | prepend: site.baseurl }}">{{ post.title }}</a>
+          </h2>
+          <div class="post-meta-bar">
+            <span><i class="fa-regular fa-calendar" aria-hidden="true"></i>{{ post.date | date: "%b %-d, %Y" }}</span>
+            {% if post.author %}
+            <span><i class="fa-regular fa-user" aria-hidden="true"></i>{{ post.author }}</span>
+            {% endif %}
+            {% include category.html %}
+            {% include tag.html %}
+          </div>
+          <div class="excerpt">
+            {% if post.description %}
+            <p>{{ post.description }}</p>
+            {% else %}
+            {{ post.excerpt }}
+            {% endif %}
+          </div>
+          <div class="read-all">
+            <a href="{{ post.url | prepend: site.baseurl }}"><i class="fa-regular fa-newspaper"></i>Read All</a>
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+
+      {% if paginator.total_pages > 1 %}
+      <nav id="feedPagination" aria-label="Blog pagination">
+        <ul class="pagination justify-content-center site-pagination">
+          {% if paginator.previous_page %}
+          <li class="page-item">
+            <a class="page-link" href="{{ paginator.previous_page_path | prepend: site.baseurl }}" rel="prev">
+              <i class="fa-solid fa-chevron-left fa-xs me-1" aria-hidden="true"></i>Previous
+            </a>
+          </li>
+          {% else %}
+          <li class="page-item disabled">
+            <span class="page-link" tabindex="-1" aria-disabled="true">
+              <i class="fa-solid fa-chevron-left fa-xs me-1" aria-hidden="true"></i>Previous
+            </span>
+          </li>
+          {% endif %}
+
+          {% for page_num in (1..paginator.total_pages) %}
+            {% if page_num == paginator.page %}
+            <li class="page-item active" aria-current="page">
+              <span class="page-link">{{ page_num }}</span>
+            </li>
+            {% elsif page_num == 1 %}
+            <li class="page-item">
+              <a class="page-link" href="{{ '/' | prepend: site.baseurl }}">{{ page_num }}</a>
+            </li>
+            {% else %}
+            <li class="page-item">
+              <a class="page-link" href="{{ site.paginate_path | prepend: site.baseurl | replace: ':num', page_num }}">{{ page_num }}</a>
+            </li>
+            {% endif %}
+          {% endfor %}
+
+          {% if paginator.next_page %}
+          <li class="page-item">
+            <a class="page-link" href="{{ paginator.next_page_path | prepend: site.baseurl }}" rel="next">
+              Next<i class="fa-solid fa-chevron-right fa-xs ms-1" aria-hidden="true"></i>
+            </a>
+          </li>
+          {% else %}
+          <li class="page-item disabled">
+            <span class="page-link" tabindex="-1" aria-disabled="true">
+              Next<i class="fa-solid fa-chevron-right fa-xs ms-1" aria-hidden="true"></i>
+            </span>
+          </li>
+          {% endif %}
+        </ul>
+      </nav>
+      {% endif %}
+    </div>
+  </div>
+
+  <aside class="col-lg-3">
+    <!-- Interactive Categories filter card (LiXizhi curled-corner style + spinning badge) -->
+    <div class="shadow-corner-curl sidebar-card">
+      <div class="sidebar-card-header">
+        <i class="fa-solid fa-folder-open"></i>Categories
+      </div>
+      <div class="sidebar-card-body p-0" id="categoryFilterList">
+        <button type="button" class="categories-list-item active" data-cate="all" data-cate-label="All">
+          <span>All</span>
+          <span class="my-badge">{{ site.posts | size }}</span>
+        </button>
+        {% for category in site.categories %}
+        {% assign cat_name = category | first %}
+        {% assign cat_count = category | last | size %}
+        <button type="button" class="categories-list-item" data-cate="{{ cat_name | slugify }}" data-cate-label="{{ cat_name | escape }}">
+          <span>{{ cat_name }}</span>
+          <span class="my-badge">{{ cat_count }}</span>
+        </button>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Recent Posts card (Gaohaoyang style) -->
+    <div class="shadow-corner-curl sidebar-card">
+      <div class="sidebar-card-header">
+        <i class="fa-regular fa-pen-to-square"></i>Recent Posts
+      </div>
+      <ul class="recent-posts-list">
+        {% for post in site.posts limit: 8 %}
+        <li>
+          <a href="{{ post.url | prepend: site.baseurl }}">{{ post.title }}</a>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <!-- Weighted Tag Cloud card (Gaohaoyang style) -->
+    <div class="shadow-corner-curl sidebar-card">
+      <div class="sidebar-card-header">
+        <i class="fa-solid fa-tags"></i>Tags
+      </div>
+      <div class="tags-cloud">
+        {% if site.tags.size > 0 %}
+          {% assign first = site.tags.first %}
+          {% assign max = first[1].size %}
+          {% assign min = max %}
+          {% for tag in site.tags offset: 1 %}
+            {% if tag[1].size > max %}
+              {% assign max = tag[1].size %}
+            {% elsif tag[1].size < min %}
+              {% assign min = tag[1].size %}
+            {% endif %}
+          {% endfor %}
+
+          {% if max == min %}
+            {% assign diff = 1 %}
+          {% else %}
+            {% assign diff = max | minus: min %}
+          {% endif %}
+
+          {% for tag in site.tags %}
+            {% assign temp = tag[1].size | minus: min | times: 24 | divided_by: diff %}
+            {% assign base = temp | divided_by: 4 %}
+            {% assign remain = temp | modulo: 4 %}
+            {% if remain == 0 %}
+              {% assign size = base | plus: 9 %}
+            {% elsif remain == 1 or remain == 2 %}
+              {% assign size = base | plus: 9 | append: '.5' %}
+            {% else %}
+              {% assign size = base | plus: 10 %}
+            {% endif %}
+            {% assign shade = 8 | minus: base %}
+            {% if shade < 2 %}{% assign shade = 2 %}{% endif %}
+            <a href="{{ site.baseurl }}/{{ site.tag_dir }}#{{ tag[0] | slugify }}" style="font-size: {{ size }}pt; color: #{{ shade }}{{ shade }}{{ shade }};">{{ tag[0] }}</a>
+          {% endfor %}
+        {% endif %}
+      </div>
+    </div>
+  </aside>
+</div>

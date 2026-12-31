@@ -1,0 +1,66 @@
+---
+layout: default
+title: Categories
+permalink: /category/
+icon: list
+type: page
+---
+
+<div class="row g-4">
+  <div class="col-lg-9">
+    <div class="post-area">
+      <header>
+        <h1>{{ page.title }}</h1>
+      </header>
+      <hr>
+      <ul class="archive-list">
+        {% for category in site.categories %}
+          {% assign cat_name = category | first %}
+          {% assign cat_posts = category | last %}
+          <h2 id="{{ cat_name | slugify }}">{{ cat_name }}</h2>
+          {% for post in cat_posts %}
+          <li>
+            <time>{{ post.date | date: "%Y-%m-%d" }} {{ post.date | date: "%a" }}.</time>
+            <a class="title" href="{{ post.url | prepend: site.baseurl }}">{{ post.title }}</a>
+            {% include category.html %}
+            {% include tag.html %}
+          </li>
+          {% endfor %}
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+
+  <aside class="col-lg-3 d-none d-lg-block">
+    <div class="sidebar-sticky">
+      <div class="shadow-corner-curl sidebar-card">
+        <div class="sidebar-card-header">
+          <i class="fa-solid fa-folder-open"></i>Categories
+        </div>
+        <ul id="content-side" class="toc-list">
+          {% for category in site.categories %}
+            {% assign cat_name = category | first %}
+            {% assign cat_posts = category | last %}
+            <li>
+              <a href="#{{ cat_name | slugify }}">{{ cat_name }} ({{ cat_posts | size }})</a>
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<!-- Mobile Categories button & Bootstrap 5 Offcanvas drawer -->
+<button class="btn btn-dark btn-sm rounded-pill d-lg-none mobile-toc-btn" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileToc" aria-controls="mobileToc">
+  <i class="fa-solid fa-folder-open me-1"></i>Categories
+</button>
+<div class="offcanvas offcanvas-end" tabindex="-1" id="mobileToc" aria-labelledby="mobileTocLabel">
+  <div class="offcanvas-header border-bottom">
+    <h5 class="offcanvas-title" id="mobileTocLabel"><i class="fa-solid fa-folder-open me-2"></i>Categories</h5>
+    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+  </div>
+  <div class="offcanvas-body p-2">
+    <ul id="content-side-mobile" class="toc-list"></ul>
+  </div>
+</div>

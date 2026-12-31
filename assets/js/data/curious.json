@@ -1,5 +1,5 @@
 ---
-layout: compress
+layout: null
 ---
 
 {% assign curious_pages = site.tabs | where_exp: 't', 't.url != "/goodies/"' %}

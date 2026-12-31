@@ -1,0 +1,330 @@
+/* Compatibility layer for migrated posts & custom interactive tabs inside Bootstrap 5 */
+
+:root {
+  --main-bg: #f8f8fd;
+  --card-bg: #ffffff;
+  --card-bg-active: #eef1f8;
+  --card-bg-lighter: #fcfcff;
+  --card-bg-translucent: rgba(248, 248, 253, 0.85);
+  --card-header-bg: #eef0f6;
+  --card-shadow: 0 1px 3px rgba(0, 0, 0, 0.14), 0 1px 2px rgba(0, 0, 0, 0.08);
+  --heading-color: #222222;
+  --text-color: #333333;
+  --text-muted-color: #6b6a6a;
+  --link-color: #3d5d9c;
+  --main-border-color: #e0e3ec;
+  --sidebar-border-color: #d6dae4;
+  --sidebar-hover-bg: rgba(77, 109, 173, 0.08);
+  --button-bg: #f0f2f8;
+  --btn-border-color: #d0d5e2;
+  --input-focus-border-color: #4d6dad;
+  --topbar-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+  --prompt-tip-icon-color: #03b303;
+  --error-color: #c9302c;
+
+  /* Motion & interactive control tokens used by Projects, Goodies, Collections */
+  --spring-ease: cubic-bezier(0.1, 0.78, 0, 1);
+  --filter-btn-shadow: rgba(21, 21, 21, 0.11) 0 4px 13px 0, rgba(21, 21, 21, 0.08) 0 2px 5px 0;
+  --filter-btn-shadow-hover: rgba(0, 0, 0, 0.15) 0 6px 20px 0, rgba(0, 0, 0, 0.09) 0 2px 6px 0;
+  --filter-btn-shadow-active: rgba(0, 0, 0, 0.2) 0 4px 15px 0, rgba(0, 0, 0, 0.1) 0 1px 4px 0;
+  --tabs-dur: 250ms;
+  --tabs-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --tabs-text-muted: var(--text-muted-color);
+  --tabs-text-active: var(--text-color);
+  --tabs-bar-bg: var(--card-bg);
+  --tabs-pill-bg: var(--card-bg-active, var(--sidebar-border-color));
+}
+
+/* Post cover image */
+.post-cover {
+  margin: 0 0 1.25rem;
+  text-align: center;
+  img {
+    border-radius: 4px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+  }
+}
+
+/* Side-by-side image rows in posts */
+.img-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-start;
+  margin: 1rem 0;
+  > img,
+  > a,
+  > figure {
+    flex: 1 1 220px;
+    max-width: 100%;
+    margin: 0;
+  }
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 4px;
+  }
+}
+
+/* Inline technical diagrams scaled cleanly to fit the Bootstrap post column */
+.diagram {
+  --dg-accent: #0b7285;
+  --dg-line: rgba(0, 0, 0, 0.14);
+  --dg-tint: rgba(11, 114, 133, 0.10);
+  --dg-plain: rgba(0, 0, 0, 0.04);
+  --dg-arrow: rgba(0, 0, 0, 0.48);
+
+  margin: 1.75rem 0;
+  padding: 14px 16px;
+  background: #ffffff;
+  border: 1px solid #e0e3ec;
+  border-radius: 4px;
+  text-align: left;
+  overflow-x: auto;
+
+  svg {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    margin: 0 auto;
+  }
+
+  text {
+    font-family: inherit;
+  }
+
+  .dg-title { fill: var(--heading-color); font-size: 21px; font-weight: 600; }
+  .dg-sub { fill: var(--text-muted-color); font-size: 14px; }
+  .dg-label, .dg-th { fill: var(--text-muted-color); font-size: 13px; }
+  .dg-body { fill: var(--text-color); font-size: 15.5px; }
+  .dg-body-strong { fill: var(--text-color); font-size: 15.5px; font-weight: 600; }
+  .dg-small { fill: var(--text-muted-color); font-size: 13.5px; }
+  .dg-small-strong { fill: var(--text-color); font-size: 13.5px; }
+  .dg-accent { fill: var(--dg-accent); }
+  .dg-num { fill: var(--dg-accent); font-size: 13px; font-weight: 600; }
+  .dg-mono { font-family: ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace; }
+  .dg-rule { stroke: var(--dg-line); stroke-width: 1; }
+  .dg-arrow { stroke: var(--dg-arrow); stroke-width: 1.5; }
+  .dg-ring { fill: none; stroke: var(--dg-accent); stroke-width: 1.5; }
+  .dg-cell { fill: var(--dg-plain); stroke: var(--dg-line); stroke-width: 1; }
+  .dg-tint { fill: var(--dg-tint); }
+  .dg-cell-label { fill: var(--text-color); font-size: 13.5px; }
+
+  em,
+  figcaption {
+    display: block;
+    margin-top: 0.75rem;
+    font-style: normal;
+    font-size: 85%;
+    line-height: 1.5;
+    color: #6b6a6a;
+  }
+}
+
+/* Previous / Next navigation cards on posts */
+.post-recent-card {
+  display: block;
+  height: 100%;
+  padding: 0.75rem 1rem;
+  background-color: #fff;
+  border: 1px solid #dfe3ec;
+  border-radius: 4px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  color: var(--site-link);
+  font-size: 0.92rem;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+
+  &:hover {
+    border-color: #4d6dad;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    color: #1e2f52;
+  }
+
+  .label {
+    display: block;
+    font-size: 0.76rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #6b7280;
+    margin-bottom: 0.15rem;
+  }
+}
+
+/* Chirpy-style prompt callouts (higher specificity than .post-area article blockquote) */
+.post-area article blockquote.prompt-info,
+.post-area article blockquote.prompt-tip,
+.post-area article blockquote.prompt-warning,
+.post-area article blockquote.prompt-danger,
+blockquote.prompt-info,
+blockquote.prompt-tip,
+blockquote.prompt-warning,
+blockquote.prompt-danger {
+  position: relative;
+  border-radius: 4px;
+  padding: 0.75rem 1.1rem 0.75rem 2.75rem;
+  margin: 1rem 0 1.25rem;
+  color: #2c3036;
+  border-left-width: 4px;
+  border-left-style: solid;
+
+  &::before {
+    position: absolute;
+    left: 0.95rem;
+    top: 0.85rem;
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+    font-size: 0.95rem;
+    line-height: 1.4;
+  }
+}
+
+.post-area article blockquote.prompt-info,
+blockquote.prompt-info {
+  border-left-color: #0d6efd;
+  background-color: rgba(13, 110, 253, 0.08);
+  &::before { content: "\f05a"; color: #0d6efd; }
+}
+
+.post-area article blockquote.prompt-tip,
+blockquote.prompt-tip {
+  border-left-color: #198754;
+  background-color: rgba(25, 135, 84, 0.09);
+  &::before { content: "\f0eb"; color: #198754; }
+}
+
+.post-area article blockquote.prompt-warning,
+blockquote.prompt-warning {
+  border-left-color: #d99100;
+  background-color: rgba(255, 193, 7, 0.15);
+  &::before { content: "\f071"; color: #b77900; }
+}
+
+.post-area article blockquote.prompt-danger,
+blockquote.prompt-danger {
+  border-left-color: #dc3545;
+  background-color: rgba(220, 53, 69, 0.09);
+  &::before { content: "\f06a"; color: #dc3545; }
+}
+
+/* Constrain mobile Offcanvas TOC drawer so it never overflows narrow phone viewports */
+#mobileToc {
+  width: min(320px, 85vw);
+  max-width: 85vw;
+}
+
+/* Keep post inline download pills compact alongside Bootstrap 5 .btn */
+.post-area article a.btn.btn-sm {
+  padding: 0.12rem 0.5rem;
+  margin: 0.1rem 0.1rem 0.1rem 0.25rem;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  vertical-align: middle;
+}
+
+/* Shared View Toggle (Segmented control for Grid vs List, reused across Goodies and Projects) */
+.view-toggle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 0.5em;
+  background: var(--tabs-bar-bg);
+  border: 0;
+  box-shadow: var(--card-shadow);
+  flex-shrink: 0;
+}
+
+.view-toggle .t-tab {
+  position: relative;
+  appearance: none;
+  border: 0;
+  background: transparent;
+  height: 30px;
+  width: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--tabs-text-muted);
+  cursor: pointer;
+  border-radius: 0.35rem;
+  z-index: 1;
+  transition: color var(--tabs-dur) var(--tabs-ease);
+}
+
+.view-toggle .t-tab svg {
+  width: 1rem;
+  height: 1rem;
+  display: block;
+}
+
+.view-toggle .t-tab:not([aria-pressed="true"]):hover,
+.view-toggle .t-tab[aria-pressed="true"] {
+  color: var(--tabs-text-active);
+}
+
+.view-toggle .t-tab:focus-visible {
+  outline: 3px solid var(--link-color);
+  outline-offset: 2px;
+}
+
+.view-toggle .t-tabs-pill {
+  position: absolute;
+  top: 3px;
+  left: 0;
+  height: 30px;
+  width: 0;
+  background: var(--tabs-pill-bg);
+  border-radius: 0.35rem;
+  box-shadow: var(--filter-btn-shadow-active);
+  transform: translateX(0);
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* Prevent oversized Goodies title and improve Projects card title fit */
+h1.dynamic-title.goodies-title {
+  font-size: clamp(2.5rem, 6vw, 4.5rem) !important;
+  margin-bottom: 0.5rem;
+}
+
+.project-card .project-card-title {
+  font-size: 1.3rem;
+}
+
+/* Ensure Collections marquee displays cleanly across full card width */
+marquee.fading-marquee {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  color: #3d434d;
+  font-weight: 500;
+}
+
+/* Active filter banner on homepage */
+.filter-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0.85rem;
+  margin: 0.75rem 0 0.25rem;
+  background-color: #eef2fb;
+  border: 1px solid #cbd6ec;
+  border-radius: 4px;
+  font-size: 0.88rem;
+  color: #263961;
+}
+
+/* Keep Bootstrap 5 lists inside full-width custom tabs clean */
+.post-area.post-area-full {
+  .projects-page-content h1,
+  .projects-page-content h2 {
+    border: none;
+  }
+  .btn-search-filter {
+    cursor: pointer;
+  }
+}
